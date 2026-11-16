@@ -4573,5 +4573,19 @@
   "message.kms.key.optional": "Optional: Select a KMS key for encryption. If not selected, legacy passphrase encryption will be used.",
   "label.role.type": "Assign by",
   "label.account.type": "Account Type",
-  "label.domain.admin": "Domain Admin"
+  "label.domain.admin": "Domain Admin",
+  "message.ssh.generate.if.empty": "Leave blank to generate a new key pair.",
+  "label.ssh.manual": "Generate / paste key",
+  "label.ssh.github": "Import from GitHub",
+  "label.ssh.github.username": "GitHub username",
+  "label.ssh.github.fetch": "Fetch keys",
+  "label.ssh.github.hostname": "Hostname / label",
+  "message.ssh.github.empty": "This GitHub user has no public SSH keys.",
+  "message.ssh.github.username": "Enter a valid GitHub username.",
+  "message.ssh.github.notfound": "GitHub user not found.",
+  "message.ssh.github.ratelimit": "GitHub refused the request or its rate limit was reached. Try again later.",
+  "message.ssh.github.fetch": "Unable to fetch GitHub keys. Check your connection and try again.",
+  "message.ssh.github.selection": "Select at least one key and give each selected key a nonempty, unique label.",
+  "message.ssh.github.imported": "Imported successfully.",
+  "message.ssh.github.importerror": "Unable to import this key. Try again."
 }

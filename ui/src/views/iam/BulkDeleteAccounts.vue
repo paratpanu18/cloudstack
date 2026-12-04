@@ -29,13 +29,13 @@
       </li>
     </ul>
     <a-alert v-if="invalidSelection" type="error" :message="$t('message.bulk.delete.accounts.protected')" />
-    <a-form v-else-if="!completed" layout="vertical" @finish="deleteAccounts">
-      <a-form-item :label="$t('message.bulk.delete.accounts.confirm')" html-for="bulk-delete-confirmation">
-        <a-input id="bulk-delete-confirmation" v-model:value="confirmation" :disabled="deleting" autocomplete="off" />
+    <a-form v-else-if="!completed" :model="form" layout="vertical" @finish="deleteAccounts">
+      <a-form-item name="confirmation" :label="$t('message.bulk.delete.accounts.confirm')" html-for="bulk-delete-confirmation">
+        <a-input id="bulk-delete-confirmation" v-model:value="form.confirmation" :disabled="deleting" autocomplete="off" />
       </a-form-item>
       <div class="actions">
         <a-button :disabled="deleting" @click="$emit('close-action')">{{ $t('label.cancel') }}</a-button>
-        <a-button type="primary" danger html-type="submit" :disabled="confirmation !== 'DELETE'" :loading="deleting">
+        <a-button type="primary" danger html-type="submit" :disabled="form.confirmation !== 'DELETE'" :loading="deleting">
           {{ $t('label.delete.selected.accounts') }}
         </a-button>
       </div>
@@ -60,7 +60,7 @@ export default {
     return {
       accounts: [...this.selectedItems],
       selectedCount: this.selectedRowKeys.length,
-      confirmation: '',
+      form: { confirmation: '' },
       results: {},
       deleting: false,
       completed: false
@@ -76,7 +76,7 @@ export default {
   },
   methods: {
     async deleteAccounts () {
-      if (this.deleting || this.completed || this.invalidSelection || this.confirmation !== 'DELETE') return
+      if (this.deleting || this.completed || this.invalidSelection || this.form.confirmation !== 'DELETE') return
       this.deleting = true
       this.$emit('action-loading', true)
       try {

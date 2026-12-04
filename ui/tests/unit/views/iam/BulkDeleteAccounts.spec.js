@@ -15,7 +15,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
-import { flushPromises, shallowMount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { postAPI } from '@/api'
 import BulkDeleteAccounts from '@/views/iam/BulkDeleteAccounts.vue'
 
@@ -32,16 +32,15 @@ let pollJob
 
 function mountBatch (selectedItems = accounts) {
   pollJob = jest.fn()
-  wrapper = shallowMount(BulkDeleteAccounts, {
+  wrapper = mount(BulkDeleteAccounts, {
+    attachTo: document.body,
     props: { selectedItems, selectedRowKeys: selectedItems.map(account => account.id) },
     global: {
       mocks: {
         $t: key => key,
         $store: { getters: { userInfo: { accountid: 'caller' } } },
         $pollJob: pollJob
-      },
-      stubs: Object.fromEntries(['a-alert', 'a-form', 'a-form-item', 'a-input', 'a-button']
-        .map(name => [name, { template: '<div><slot /></div>' }]))
+      }
     }
   })
 }
@@ -53,12 +52,16 @@ test('requires exact confirmation and collects every deletion result in a mixed-
   postAPI.mockImplementation((command, { id }) => Promise.resolve({ deleteaccountresponse: { jobid: id } }))
   mountBatch()
 
-  await wrapper.setData({ confirmation: 'delete' })
-  await wrapper.vm.deleteAccounts()
+  const confirmation = wrapper.get('input#bulk-delete-confirmation')
+  const submit = wrapper.get('button[type="submit"]')
+  await confirmation.setValue('delete')
+  expect(submit.element.disabled).toBe(true)
+  submit.element.click()
   expect(postAPI).not.toHaveBeenCalled()
 
-  await wrapper.setData({ confirmation: 'DELETE' })
-  const batch = wrapper.vm.deleteAccounts()
+  await confirmation.setValue('DELETE')
+  expect(submit.element.disabled).toBe(false)
+  submit.element.click()
   await flushPromises()
   await wrapper.vm.deleteAccounts()
   expect(postAPI).toHaveBeenCalledTimes(1)
@@ -67,7 +70,7 @@ test('requires exact confirmation and collects every deletion result in a mixed-
   pollJob.mock.calls[1][0].errorMethod({ jobresult: { errortext: 'Account has protected instances' } })
   await flushPromises()
   pollJob.mock.calls[2][0].successMethod()
-  await batch
+  await flushPromises()
 
   expect(postAPI.mock.calls).toEqual(accounts.map(({ id }) => ['deleteAccount', { id }]))
   expect(wrapper.vm.results.two.error).toBe('Account has protected instances')
@@ -80,7 +83,7 @@ test.each([
   { id: 'default', name: 'Default', isdefault: true }
 ])('blocks a batch containing the protected account $id', async account => {
   mountBatch([...accounts, account])
-  await wrapper.setData({ confirmation: 'DELETE' })
+  await wrapper.setData({ form: { confirmation: 'DELETE' } })
   await wrapper.vm.deleteAccounts()
   expect(postAPI).not.toHaveBeenCalled()
 })

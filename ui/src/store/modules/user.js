@@ -27,6 +27,7 @@ import { oauthlogin, login, logout, getAPI } from '@/api'
 import { i18n } from '@/locales'
 import { axios } from '../../utils/request'
 import { getParsedVersion } from '@/utils/util'
+import { resolveInitialDarkMode, applyDarkModeClass } from '@/utils/theme'
 
 import {
   ACCESS_TOKEN,
@@ -146,9 +147,14 @@ const user = {
       state.domainStore = domainStore
       vueProps.$localStorage.set(DOMAIN_STORE, domainStore)
     },
-    SET_DARK_MODE (state, darkMode) {
-      state.darkMode = darkMode
-      vueProps.$localStorage.set(DARK_MODE, darkMode)
+    SET_DARK_MODE (state, payload) {
+      const isDark = typeof payload === 'object' && payload !== null ? Boolean(payload.darkMode) : Boolean(payload)
+      const persist = typeof payload === 'object' && payload !== null ? payload.persist !== false : true
+      state.darkMode = isDark
+      if (persist && vueProps.$localStorage && typeof vueProps.$localStorage.set === 'function') {
+        vueProps.$localStorage.set(DARK_MODE, isDark)
+      }
+      applyDarkModeClass(isDark)
     },
     SET_DEFAULT_LISTVIEW_PAGE_SIZE: (state, defaultListViewPageSize) => {
       state.defaultListViewPageSize = defaultListViewPageSize
@@ -235,8 +241,7 @@ const user = {
 
           const cachedUseBrowserTimezone = vueProps.$localStorage.get(USE_BROWSER_TIMEZONE, false)
           commit('SET_USE_BROWSER_TIMEZONE', cachedUseBrowserTimezone)
-          const darkMode = vueProps.$localStorage.get(DARK_MODE, false)
-          commit('SET_DARK_MODE', darkMode)
+          commit('SET_DARK_MODE', { darkMode: resolveInitialDarkMode(), persist: false })
           const cachedCustomColumns = vueProps.$localStorage.get(CUSTOM_COLUMNS, {})
           commit('SET_CUSTOM_COLUMNS', cachedCustomColumns)
 
@@ -293,8 +298,7 @@ const user = {
 
           const cachedUseBrowserTimezone = vueProps.$localStorage.get(USE_BROWSER_TIMEZONE, false)
           commit('SET_USE_BROWSER_TIMEZONE', cachedUseBrowserTimezone)
-          const darkMode = vueProps.$localStorage.get(DARK_MODE, false)
-          commit('SET_DARK_MODE', darkMode)
+          commit('SET_DARK_MODE', { darkMode: resolveInitialDarkMode(), persist: false })
           const cachedCustomColumns = vueProps.$localStorage.get(CUSTOM_COLUMNS, {})
           commit('SET_CUSTOM_COLUMNS', cachedCustomColumns)
 
@@ -336,13 +340,13 @@ const user = {
         const cachedCustomColumns = vueProps.$localStorage.get(CUSTOM_COLUMNS, {})
         const domainStore = vueProps.$localStorage.get(DOMAIN_STORE, {})
         const cachedShowSecurityGroups = vueProps.$localStorage.get(SHOW_SECURTIY_GROUPS, false)
-        const darkMode = vueProps.$localStorage.get(DARK_MODE, false)
+        const darkMode = resolveInitialDarkMode()
         const msId = vueProps.$localStorage.get(MS_ID, false)
         const latestVersion = vueProps.$localStorage.get(LATEST_CS_VERSION, { version: '', fetchedTs: 0 })
         const hasAuth = Object.keys(cachedApis).length > 0
 
         commit('SET_DOMAIN_STORE', domainStore)
-        commit('SET_DARK_MODE', darkMode)
+        commit('SET_DARK_MODE', { darkMode, persist: false })
         commit('SET_LATEST_VERSION', latestVersion)
 
         const loadFeatures = (apis) => {
@@ -683,7 +687,10 @@ const user = {
       }
     },
     SetDarkMode ({ commit }, darkMode) {
-      commit('SET_DARK_MODE', darkMode)
+      commit('SET_DARK_MODE', { darkMode, persist: true })
+    },
+    SyncDarkMode ({ commit }, darkMode) {
+      commit('SET_DARK_MODE', { darkMode, persist: false })
     },
     SetLoginFlag ({ commit }, loggedIn) {
       commit('SET_LOGIN_FLAG', loggedIn)

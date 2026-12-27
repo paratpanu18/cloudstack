@@ -347,12 +347,12 @@
             v-for="event in events"
             :key="event.id"
             :color="getEventColour(event)">
-            <span :style="{ color: '#999' }"><small>{{ $toLocaleDate(event.created) }}</small></span>&nbsp;
-            <span :style="{ color: '#666' }"><small><router-link :to="{ path: '/event/' + event.id }">{{ event.type }}</router-link></small></span><br/>
+            <span class="dashboard-event-time"><small>{{ $toLocaleDate(event.created) }}</small></span>&nbsp;
+            <span class="dashboard-event-link"><small><router-link :to="{ path: '/event/' + event.id }">{{ event.type }}</router-link></small></span><br/>
             <span>
               <resource-label :resourceType="event.resourcetype" :resourceId="event.resourceid" :resourceName="event.resourcename" />
             </span>
-            <span :style="{ color: '#aaa' }">({{ event.username }}) {{ event.description }}</span>
+            <span class="dashboard-event-desc">({{ event.username }}) {{ event.description }}</span>
           </a-timeline-item>
         </a-timeline>
         <router-link :to="{ path: '/event' }">

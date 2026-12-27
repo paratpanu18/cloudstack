@@ -701,7 +701,7 @@
                     <template #title>{{ $t('label.remainingdays')  + ": " + getRemainingLeaseText(record.leaseduration) }}</template>
                     <field-time-outlined
                       :style="{
-                        color: $store.getters.darkMode ? { color: 'rgba(255, 255, 255, 0.65)' } : { color: '#888' },
+                        color: $store.getters.darkMode ? 'rgba(255, 255, 255, 0.85)' : '#888',
                         fontSize: '20px',
                         paddingLeft: '5px'
                       }"/>

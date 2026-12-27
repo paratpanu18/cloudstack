@@ -26,6 +26,7 @@
 <script>
 import enUS from 'ant-design-vue/lib/locale-provider/en_US'
 import { AppDeviceEnquire } from '@/utils/mixin'
+import { applyDarkModeClass } from '@/utils/theme'
 
 export default {
   mixins: [AppDeviceEnquire],
@@ -33,6 +34,14 @@ export default {
     return {
       locale: enUS,
       configs: {}
+    }
+  },
+  watch: {
+    '$store.getters.darkMode': {
+      handler (darkMode) {
+        applyDarkModeClass(darkMode)
+      },
+      immediate: true
     }
   },
   created () {

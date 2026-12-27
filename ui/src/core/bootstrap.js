@@ -18,6 +18,7 @@
 import { vueProps } from '@/vue-app'
 import config from '@/config/settings'
 import store from '@/store/'
+import { resolveInitialDarkMode, initSystemThemeListener } from '@/utils/theme'
 import {
   ACCESS_TOKEN,
   CURRENT_PROJECT,
@@ -57,5 +58,7 @@ export default {
     store.commit('SET_TOKEN', vueProps.$localStorage.get(ACCESS_TOKEN))
     store.commit('SET_PROJECT', vueProps.$localStorage.get(CURRENT_PROJECT))
     store.commit('SET_HEADER_NOTICES', vueProps.$localStorage.get(HEADER_NOTICES) || [])
+    store.commit('SET_DARK_MODE', { darkMode: resolveInitialDarkMode(), persist: false })
+    initSystemThemeListener(store)
   }
 }

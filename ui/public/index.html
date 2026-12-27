@@ -25,6 +25,11 @@
     <link id="favicon" rel="icon" href="<%= BASE_URL %>cloud.ico">
     <title id="title" >NaCl Cloud</title>
     <style>
+      html.dark-mode,
+      html.dark-mode body {
+        background-color: #0d1117;
+        color-scheme: dark;
+      }
       .loader {
         border: 16px solid #F3F3F3;
         border-top: 16px solid #1FA9FF;
@@ -40,11 +45,43 @@
         max-height: 100%;
         overflow: hidden;
       }
+      html.dark-mode .loader {
+        border-color: #21262d;
+        border-top-color: #1FA9FF;
+      }
       @keyframes spin {
         0% { transform: rotate(0deg); }
         100% { transform: rotate(360deg); }
       }
     </style>
+    <script>
+      (function () {
+        try {
+          var raw = window.localStorage.getItem('primate__DARK_MODE');
+          var isDark = null;
+          if (raw !== null) {
+            try {
+              var parsed = JSON.parse(raw);
+              if (typeof parsed === 'boolean') {
+                isDark = parsed;
+              } else if (parsed && typeof parsed.value === 'boolean') {
+                isDark = parsed.value;
+              }
+            } catch (e) {
+              if (raw === 'true') isDark = true;
+              else if (raw === 'false') isDark = false;
+            }
+          }
+          if (isDark === null && window.matchMedia) {
+            isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          }
+          if (isDark) {
+            document.documentElement.classList.add('dark-mode');
+            document.documentElement.style.colorScheme = 'dark';
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <noscript>

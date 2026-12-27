@@ -15,29 +15,107 @@
 // specific language governing permissions and limitations
 // under the License.
 
-@dark-bgColor: #090c10;
-@dark-secondary-bgColor: #141414;
-@dark-text-color-1: rgba(255, 255, 255, 0.25);
-@dark-text-color-2: rgba(255, 255, 255, 0.45);
-@dark-text-color-3: rgba(255, 255, 255, 0.65);
-@dark-text-color-4: rgba(255, 255, 255, 0.85);
-@box-shadow-1: rgba(0, 0, 0, 0.32);
-@box-shadow-2: rgba(0, 0, 0, 0.20);
-@box-shadow-3: rgba(0, 0, 0, 0.12);
+@dark-bgColor: #0d1117;
+@dark-secondary-bgColor: #161b22;
+@dark-text-color-1: rgba(255, 255, 255, 0.42);
+@dark-text-color-2: rgba(255, 255, 255, 0.65);
+@dark-text-color-3: rgba(255, 255, 255, 0.85);
+@dark-text-color-4: rgba(255, 255, 255, 0.94);
+@box-shadow-1: rgba(0, 0, 0, 0.45);
+@box-shadow-2: rgba(0, 0, 0, 0.30);
+@box-shadow-3: rgba(0, 0, 0, 0.18);
 @light-text-color: rgba(0, 0, 0, 0.65);
-@dark-border-color: #434343;
-@dropdown-bgColor: #1f1f1f;
-@dropdown-hover-bgColor: rgba(255, 255, 255, 0.08);
-@table-header-bgColor: #1d1d1d;
-@table-header-hover-bgColor: #303030;
-@table-body-hover-bgColor: #262626;
-@disabled-bgColor: #555;
+@dark-border-color: #30363d;
+@dropdown-bgColor: #1f242c;
+@dropdown-hover-bgColor: rgba(24, 144, 255, 0.16);
+@table-header-bgColor: #1c2128;
+@table-header-hover-bgColor: #282e36;
+@table-body-hover-bgColor: #21262d;
+@disabled-bgColor: #262c36;
+@dark-accent-bg: rgba(24, 144, 255, 0.16);
+@dark-accent-hover-bg: rgba(24, 144, 255, 0.24);
+@dark-accent-text: #40a9ff;
+
+@vt-old: ~"::view-transition-old(root)";
+@vt-new: ~"::view-transition-new(root)";
+
+@{vt-old},
+@{vt-new} {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@{vt-old} {
+  z-index: 1;
+}
+
+@{vt-new} {
+  z-index: 9999;
+}
+
+html.theme-transitioning,
+html.theme-transitioning * {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease !important;
+}
+
+html.dark-mode {
+  background: @dark-bgColor;
+  color-scheme: dark;
+}
 
 .dark-mode {
   background: @dark-bgColor;
+  color: @dark-text-color-3;
+  color-scheme: dark;
 
-  h1, h2, h3, h4, h5, h6, .ant-statistic-title, .ant-statistic-content {
-    color: @dark-text-color-3;
+  h1, h2, h3, h4, h5, h6,
+  .ant-statistic-content,
+  .ant-card-head-title {
+    color: @dark-text-color-4;
+  }
+
+  .ant-statistic-title {
+    color: @dark-text-color-2;
+  }
+
+  .ant-divider,
+  .ant-card-bordered {
+    border-color: @dark-border-color !important;
+  }
+
+  .ant-table-thead > tr.ant-table-row-hover > td,
+  .ant-table-tbody > tr.ant-table-row-hover > td,
+  .ant-table-thead > tr:hover > td,
+  .ant-table-tbody > tr:hover > td {
+    background: @table-body-hover-bgColor !important;
+  }
+
+  .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+    background-color: @dropdown-hover-bgColor !important;
+    color: @dark-text-color-4;
+  }
+
+  .ant-dropdown-menu-item:hover,
+  .ant-dropdown-menu-submenu-title:hover {
+    background-color: @dropdown-hover-bgColor !important;
+  }
+
+  .ant-menu:not(.ant-menu-horizontal) .ant-menu-item-selected {
+    background-color: @dark-accent-bg;
+  }
+
+  .ant-menu-item:active,
+  .ant-menu-submenu-title:active,
+  .list .item:hover,
+  .ant-list-item.selected-item {
+    background-color: @dark-accent-bg;
+  }
+
+  .ant-menu-item-selected > a,
+  .ant-menu-item-selected > a:hover,
+  .ant-menu-item-selected .anticon,
+  .ant-menu-submenu-selected > .ant-menu-submenu-title {
+    color: @dark-accent-text;
   }
 
   .user-layout, .ant-layout {
@@ -46,7 +124,8 @@
 
   .layout.ant-layout .header {
     background: @dark-secondary-bgColor;
-    box-shadow: 0 1px 4px #090c10;
+    border-bottom: 1px solid @dark-border-color;
+    box-shadow: 0 1px 4px @box-shadow-1;
   }
 
   .layout.ant-layout .trigger,
@@ -58,6 +137,43 @@
     .ant-badge {
       color: @dark-text-color-3;
     }
+  }
+
+  .theme-toggle-btn {
+    color: @dark-text-color-3;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: @dark-accent-text;
+    }
+  }
+
+  .vpn-button {
+    background-color: @dropdown-bgColor;
+    border-color: @dark-border-color;
+    color: @dark-text-color-4;
+
+    &:hover,
+    &:focus {
+      border-color: @dark-accent-text;
+      color: @dark-accent-text;
+    }
+  }
+
+  .vpn-info-button {
+    color: @dark-text-color-2;
+    border-color: transparent;
+    background: transparent;
+
+    &:hover,
+    &:focus {
+      color: @dark-accent-text;
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+  }
+
+  .header-notice-icon {
+    color: @dark-text-color-3;
   }
 
   .ant-layout-footer {
@@ -83,7 +199,6 @@
 
   .sider.light {
     background: @dark-secondary-bgColor;
-    padding-top: 15px;
 
     .logo {
       background-color: @dark-secondary-bgColor;
@@ -186,9 +301,19 @@
     border-color: @dark-border-color;
   }
 
-  .vm-info-card .resource-detail-item__details a,
-  .vm-info-card .resource-detail-item a {
-    color: @dark-text-color-3;
+  .vm-info-card {
+    .card-footer {
+      border-top-color: @dark-border-color;
+    }
+
+    .resource-detail-item__details a,
+    .resource-detail-item a {
+      color: @dark-text-color-3 !important;
+    }
+  }
+
+  .ant-collapse-borderless > .ant-collapse-item {
+    border-color: @dark-border-color;
   }
 
   .ant-breadcrumb {
@@ -323,8 +448,13 @@
     }
 
     tr.ant-table-expanded-row,
-    tr.ant-table-expanded-row:hover {
-      background-color: @dark-bgColor;
+    tr.ant-table-expanded-row:hover,
+    tr.ant-table-expanded-row > td,
+    tr.ant-table-expanded-row:hover > td,
+    tr.ant-table-expanded-row > td.ant-table-cell {
+      background-color: @dark-bgColor !important;
+      color: @dark-text-color-3;
+      border-color: @dark-border-color;
     }
 
     &-placeholder {
@@ -333,9 +463,15 @@
     }
 
     &-row-expand-icon {
-      border-color: @dark-text-color-3;
+      border-color: @dark-border-color;
       color: @dark-text-color-3;
-      background-color: transparent;
+      background-color: @dark-secondary-bgColor;
+
+      &:hover,
+      &:focus {
+        color: @dark-accent-text;
+        border-color: @dark-accent-text;
+      }
     }
 
     &-filter-dropdown {
@@ -485,10 +621,29 @@
       border-color: @dark-border-color;
     }
 
-    &-confirm-body &-confirm-title,
-    &-title, &-close-x {
-      color: @dark-text-color-3;
+    &-title,
+    &-close-x {
+      color: @dark-text-color-4;
     }
+
+    &-confirm-body {
+      .ant-modal-confirm-title {
+        color: @dark-text-color-4;
+      }
+
+      .ant-modal-confirm-content {
+        color: @dark-text-color-3;
+      }
+    }
+  }
+
+  .ant-popover-message-title,
+  .ant-popconfirm-message-title {
+    color: @dark-text-color-4;
+  }
+
+  .ant-popconfirm-description {
+    color: @dark-text-color-3;
   }
 
   .ant-input,
@@ -768,12 +923,42 @@
     color: @dark-text-color-3;
   }
 
+  .ant-steps {
+    color: @dark-text-color-3;
+
+    &-item-title {
+      color: @dark-text-color-4 !important;
+    }
+
+    &-item-subtitle {
+      color: @dark-text-color-2;
+    }
+
+    &-item-description {
+      color: @dark-text-color-3;
+    }
+
+    &-item-container:hover .ant-steps-item-content .ant-steps-item-description {
+      color: @dark-text-color-3 !important;
+    }
+  }
+
   .ant-steps-item-finish .ant-steps-item-icon {
     background-color: transparent;
   }
 
+  .ant-steps-item-process .ant-steps-item-icon > .ant-steps-icon {
+    color: #ffffff;
+  }
+
   .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title,
-  .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-description {
+  .ant-steps-item-finish > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title {
+    color: @dark-text-color-4 !important;
+  }
+
+  .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-description,
+  .ant-steps-item-finish > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-description,
+  .ant-steps-item-wait > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-description {
     color: @dark-text-color-3;
   }
 
@@ -787,9 +972,12 @@
     background-color: @dark-border-color;
   }
 
-  .ant-steps-item-wait .ant-steps-item-icon > .ant-steps-icon,
-  .ant-steps-item-wait > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title {
+  .ant-steps-item-wait .ant-steps-item-icon > .ant-steps-icon {
     color: @dark-text-color-3;
+  }
+
+  .ant-steps-item-wait > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title {
+    color: @dark-text-color-3 !important;
   }
 
   .ant-form-item,
@@ -857,20 +1045,27 @@
   }
 
   .ant-tree .ant-tree-node-content-wrapper.ant-tree-node-selected {
-    .ant-tree-icon__customize {
-      color: #000;
-    }
+    background-color: @dark-accent-bg;
+    color: @dark-text-color-4;
 
-    color: #000;
-  }
-
-  .ant-tree .ant-tree-node-content-wrapper:hover {
     .ant-tree-icon__customize {
-      color: #000;
+      color: @dark-accent-text;
     }
 
     .ant-tree-title {
-      color: #000;
+      color: @dark-text-color-4;
+    }
+  }
+
+  .ant-tree .ant-tree-node-content-wrapper:hover {
+    background-color: @table-body-hover-bgColor;
+
+    .ant-tree-icon__customize {
+      color: @dark-text-color-4;
+    }
+
+    .ant-tree-title {
+      color: @dark-text-color-4;
     }
   }
 
@@ -950,21 +1145,58 @@
 
   .ant-collapse {
     background-color: @dark-secondary-bgColor;
+    border-color: @dark-border-color;
+    color: @dark-text-color-3;
 
+    &-borderless,
     &--borderless {
       background-color: @dark-secondary-bgColor;
     }
 
     & > .ant-collapse-item {
-      background-color: @dark-bgColor;
+      background-color: @dark-secondary-bgColor;
+      border-color: @dark-border-color;
 
       & > .ant-collapse-header {
-        color: @dark-text-color-3;
+        color: @dark-text-color-4;
       }
 
       &-disabled > .ant-collapse-header,
       &-disabled > .ant-collapse-header > .arrow {
         color: @dark-text-color-1;
+      }
+    }
+
+    &-content {
+      background-color: @dark-bgColor;
+      border-top-color: @dark-border-color;
+      color: @dark-text-color-3;
+    }
+
+    &-borderless > .ant-collapse-item > .ant-collapse-content,
+    &-ghost > .ant-collapse-item > .ant-collapse-content {
+      background-color: transparent;
+    }
+  }
+
+  .ant-input-search {
+    .ant-input-search-button:not(.ant-btn-primary) {
+      background-color: @table-header-bgColor;
+      border-color: @dark-border-color;
+      color: @dark-text-color-3;
+
+      &:hover,
+      &:focus {
+        border-color: @dark-accent-text;
+        color: @dark-accent-text;
+      }
+    }
+
+    .ant-input-search-icon {
+      color: @dark-text-color-3;
+
+      &:hover {
+        color: @dark-accent-text;
       }
     }
   }
@@ -1008,5 +1240,362 @@
 
   .button-clear-notification {
     background-color: @dark-secondary-bgColor;
+    border-color: @dark-border-color;
+    color: @dark-text-color-3;
   }
+
+  .ant-btn-primary {
+    color: #ffffff;
+
+    &:hover,
+    &:focus {
+      color: #ffffff;
+    }
+  }
+
+  .ant-btn-text,
+  .ant-btn-link {
+    border-color: transparent;
+    color: @dark-text-color-3;
+
+    &:hover,
+    &:focus {
+      color: @dark-accent-text;
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+  }
+
+  .ant-drawer {
+    color: @dark-text-color-3;
+
+    &-content,
+    &-header,
+    &-footer {
+      background-color: @dark-secondary-bgColor;
+      border-color: @dark-border-color;
+      color: @dark-text-color-3;
+    }
+
+    &-title,
+    &-close {
+      color: @dark-text-color-4;
+    }
+  }
+
+  .ant-alert {
+    color: @dark-text-color-3;
+    border-color: @dark-border-color;
+
+    &-message {
+      color: @dark-text-color-4;
+    }
+
+    &-description {
+      color: @dark-text-color-3;
+    }
+
+    &-info {
+      background-color: rgba(24, 144, 255, 0.14);
+      border-color: rgba(24, 144, 255, 0.38);
+    }
+
+    &-success {
+      background-color: rgba(82, 196, 26, 0.14);
+      border-color: rgba(82, 196, 26, 0.38);
+    }
+
+    &-warning {
+      background-color: rgba(250, 173, 20, 0.14);
+      border-color: rgba(250, 173, 20, 0.38);
+    }
+
+    &-error {
+      background-color: rgba(245, 34, 45, 0.14);
+      border-color: rgba(245, 34, 45, 0.38);
+    }
+  }
+
+  .ant-descriptions {
+    &-title,
+    &-item-label {
+      color: @dark-text-color-4;
+    }
+
+    &-item-content {
+      color: @dark-text-color-3;
+    }
+
+    &-bordered {
+      .ant-descriptions-view,
+      .ant-descriptions-row,
+      .ant-descriptions-item-label,
+      .ant-descriptions-item-content {
+        border-color: @dark-border-color;
+      }
+
+      .ant-descriptions-item-label {
+        background-color: @table-header-bgColor;
+      }
+    }
+  }
+
+  .ant-picker {
+    background-color: @dark-secondary-bgColor;
+    border-color: @dark-border-color;
+    color: @dark-text-color-3;
+
+    &-input > input {
+      color: @dark-text-color-3;
+    }
+
+    &-suffix,
+    &-separator,
+    &-clear {
+      color: @dark-text-color-2;
+      background-color: transparent;
+    }
+
+    &-panel-container {
+      background-color: @dropdown-bgColor;
+      box-shadow:
+        0 3px 6px -4px @box-shadow-1,
+        0 6px 16px 0 @box-shadow-2,
+        0 9px 28px 8px @box-shadow-3;
+    }
+
+    &-panel,
+    &-header,
+    &-footer,
+    &-time-panel-column {
+      border-color: @dark-border-color;
+      color: @dark-text-color-3;
+    }
+
+    &-header button,
+    &-content th,
+    &-cell {
+      color: @dark-text-color-2;
+    }
+
+    &-cell-in-view,
+    &-time-panel-cell-inner {
+      color: @dark-text-color-3;
+    }
+
+    &-cell:hover:not(.ant-picker-cell-selected):not(.ant-picker-cell-range-start):not(.ant-picker-cell-range-end) .ant-picker-cell-inner,
+    &-time-panel-cell-inner:hover {
+      background-color: @table-body-hover-bgColor;
+    }
+  }
+
+  .ant-tabs {
+    &-nav::before {
+      border-color: @dark-border-color;
+    }
+
+    &-tab {
+      color: @dark-text-color-2;
+
+      &:hover {
+        color: @dark-accent-text;
+      }
+
+      &.ant-tabs-tab-active .ant-tabs-tab-btn {
+        color: @dark-accent-text;
+      }
+    }
+
+    &-card > .ant-tabs-nav .ant-tabs-tab {
+      background-color: @table-header-bgColor;
+      border-color: @dark-border-color;
+    }
+
+    &-card > .ant-tabs-nav .ant-tabs-tab-active {
+      background-color: @dark-secondary-bgColor;
+      border-bottom-color: @dark-secondary-bgColor;
+    }
+  }
+
+  .ant-timeline {
+    color: @dark-text-color-3;
+
+    &-item-tail {
+      border-left-color: @dark-border-color;
+    }
+
+    &-item-head {
+      background-color: @dark-secondary-bgColor;
+    }
+  }
+
+  .ant-transfer {
+    color: @dark-text-color-3;
+
+    &-list {
+      border-color: @dark-border-color;
+      background-color: @dark-secondary-bgColor;
+
+      &-header {
+        background-color: @table-header-bgColor;
+        border-color: @dark-border-color;
+        color: @dark-text-color-3;
+      }
+
+      &-content-item:not(.ant-transfer-list-content-item-disabled):hover {
+        background-color: @table-body-hover-bgColor;
+      }
+    }
+  }
+
+  .ant-result {
+    &-title {
+      color: @dark-text-color-4;
+    }
+
+    &-subtitle {
+      color: @dark-text-color-2;
+    }
+  }
+
+  .ant-skeleton-content .ant-skeleton-title,
+  .ant-skeleton-content .ant-skeleton-paragraph > li {
+    background: linear-gradient(90deg, #1c2128 25%, #262c36 37%, #1c2128 63%);
+    background-size: 400% 100%;
+  }
+
+  .ant-progress-inner {
+    background-color: @dark-border-color;
+  }
+
+  .ant-progress-text {
+    color: @dark-text-color-3;
+  }
+
+  .ant-spin-tip,
+  .ant-empty-description {
+    color: @dark-text-color-2;
+  }
+
+  .ant-tooltip-inner,
+  .ant-tooltip-arrow-content::before {
+    background-color: @dropdown-bgColor;
+    color: @dark-text-color-4;
+  }
+
+  .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+    background-color: @dark-accent-bg;
+    color: @dark-accent-text;
+  }
+
+  .ant-dropdown-menu-item-disabled,
+  .ant-dropdown-menu-submenu-title-disabled {
+    color: @dark-text-color-1 !important;
+  }
+
+  .ant-dropdown-menu-item-divider {
+    background-color: @dark-border-color;
+  }
+
+  .ant-menu-inline-collapsed-tooltip .ant-tooltip-inner a {
+    color: @dark-text-color-4;
+  }
+
+  .ant-input,
+  .ant-input-affix-wrapper,
+  .ant-input-number,
+  .ant-input-number-input,
+  .ant-select:not(.ant-select-customize-input) .ant-select-selector {
+    color: @dark-text-color-3;
+  }
+
+  .ant-radio-inner,
+  .ant-checkbox-inner {
+    background-color: @dark-secondary-bgColor;
+    border-color: @dark-border-color;
+  }
+
+  .ant-radio-button-wrapper:not(.ant-radio-button-wrapper-checked) {
+    background-color: @dark-secondary-bgColor;
+    border-color: @dark-border-color;
+    color: @dark-text-color-3;
+  }
+
+  .ant-tag {
+    color: @dark-text-color-3;
+  }
+
+  code,
+  pre,
+  .ant-typography code {
+    background-color: #1c2128;
+    border-color: @dark-border-color;
+    color: @dark-text-color-4;
+  }
+
+  .page-header,
+  .ant-pro-multi-tab,
+  .onboarding,
+  .tree-view {
+    background-color: @dark-secondary-bgColor !important;
+    border-color: @dark-border-color;
+    color: @dark-text-color-3;
+  }
+
+  .ant-pro-multi-tab .ant-tabs-bar {
+    border-color: @dark-border-color;
+  }
+
+  .chart-card-total {
+    color: @dark-text-color-4;
+  }
+
+  .chart-card-meta,
+  .tooltip-label,
+  .copy-label {
+    color: @dark-text-color-2;
+  }
+
+  .dark-row {
+    background-color: #1c2128;
+  }
+
+  .child-row {
+    background-color: #191f28;
+  }
+
+  .upload-icon {
+    background-color: @dropdown-bgColor;
+    border-color: @dark-border-color;
+    color: @dark-text-color-3;
+  }
+
+  .gpu-card,
+  .gpu-info {
+    background-color: @table-header-bgColor;
+    border-color: @dark-border-color;
+  }
+
+  .dashboard-event-time {
+    color: @dark-text-color-2;
+  }
+
+  .dashboard-event-link {
+    color: @dark-text-color-4;
+  }
+
+  .dashboard-event-desc {
+    color: @dark-text-color-3;
+  }
+}
+
+.dashboard-event-time {
+  color: #666;
+}
+
+.dashboard-event-link {
+  color: #555;
+}
+
+.dashboard-event-desc {
+  color: #777;
 }

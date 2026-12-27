@@ -32,6 +32,53 @@
       <create-menu v-if="device === 'desktop'" />
     </span>
     <external-link class="action"/>
+    <span class="action theme-toggle-action">
+      <a-tooltip :title="$store.getters.darkMode ? $t('label.light.mode') : $t('label.dark.mode')" placement="bottom">
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          :aria-label="$store.getters.darkMode ? $t('label.light.mode') : $t('label.dark.mode')"
+          :aria-pressed="$store.getters.darkMode"
+          @click="toggleDarkMode($event)">
+          <svg
+            v-if="$store.getters.darkMode"
+            class="theme-toggle-icon"
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <svg
+            v-else
+            class="theme-toggle-icon"
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </a-tooltip>
+    </span>
     <!-- <translation-menu class="action"/> -->
     <header-notice class="action"/>
     <label class="user-menu-server-info action" v-if="$config.multipleServer">
@@ -103,6 +150,7 @@ import eventBus from '@/config/eventBus'
 import { SERVER_MANAGER } from '@/store/mutation-types'
 import { sourceToken } from '@/utils/request'
 import { applyCustomGuiTheme } from '@/utils/guiTheme'
+import { toggleThemeWithTransition } from '@/utils/theme'
 
 export default {
   name: 'UserMenu',
@@ -157,6 +205,13 @@ export default {
     ...mapGetters(['nickname', 'avatar']),
     toggleUseBrowserTimezone () {
       this.$store.dispatch('SetUseBrowserTimezone', !this.$store.getters.usebrowsertimezone)
+    },
+    toggleDarkMode (event) {
+      const nextDarkMode = !this.$store.getters.darkMode
+      toggleThemeWithTransition(event, nextDarkMode, async () => {
+        this.$store.dispatch('SetDarkMode', nextDarkMode)
+        await this.$nextTick()
+      })
     },
     async getIcon () {
       await this.fetchResourceIcon(this.$store.getters.userInfo.id)
@@ -312,6 +367,51 @@ export default {
 
 .vpn-button:hover {
   cursor: pointer !important;
+}
+
+.theme-toggle-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px !important;
+}
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+    color: #1890ff;
+  }
+
+  &:active {
+    transform: scale(0.92);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1890ff;
+    outline-offset: 2px;
+  }
+}
+
+.theme-toggle-icon {
+  display: block;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.theme-toggle-btn:hover .theme-toggle-icon {
+  transform: rotate(15deg) scale(1.08);
 }
 
 @media (max-width: 1200px) {

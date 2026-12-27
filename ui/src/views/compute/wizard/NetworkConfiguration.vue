@@ -53,7 +53,7 @@
                 @change="($event) => updateNetworkData('ipAddress', record.id, $event.target.value)">
                 <template #suffix>
                   <a-tooltip :title="getIpRangeDescription(record)">
-                    <info-circle-outlined style="color: rgba(0,0,0,.45)" />
+                    <info-circle-outlined />
                   </a-tooltip>
                 </template>
               </a-input>
@@ -68,7 +68,7 @@
                 @change="($event) => updateNetworkData('macAddress', record.id, $event.target.value)">
                 <template #suffix>
                   <a-tooltip :title="$t('label.macaddress.example')">
-                    <info-circle-outlined style="color: rgba(0,0,0,.45)" />
+                    <info-circle-outlined />
                   </a-tooltip>
                 </template>
               </a-input>

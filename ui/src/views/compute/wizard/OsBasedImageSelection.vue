@@ -64,7 +64,7 @@
               v-else-if="item.id === '0'"
               :icon="['fas', 'user']"
               size="2x"
-              :style="[$store.getters.darkMode ? { color: 'rgba(255, 255, 255, 0.65)' } : { color: '#666' }]"
+              :style="[$store.getters.darkMode ? { color: 'rgba(255, 255, 255, 0.85)' } : { color: '#666' }]"
             />
             <os-logo v-else :os-name="item.name" style="margin-right: 5px" />
             {{ item.name }}
@@ -270,7 +270,7 @@ export default {
       return null
     },
     categoryFontAwesomeIconStyle () {
-      return [this.$store.getters.darkMode ? { color: 'rgba(255, 255, 255, 0.65)' } : { color: '#666' }]
+      return [this.$store.getters.darkMode ? { color: 'rgba(255, 255, 255, 0.85)' } : { color: '#666' }]
     },
     searchFiltersDisabled () {
       return this.selectedCategory?.disableimagefilters

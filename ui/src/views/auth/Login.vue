@@ -25,7 +25,7 @@
     <!-- Right Side - Login Form -->
     <div class="login-form-container">
       <a-tooltip :title="darkMode ? $t('label.light.mode') : $t('label.dark.mode')">
-        <a-button class="theme-toggle" type="text" @click="toggleDarkMode">
+        <a-button class="theme-toggle" type="text" @click="toggleDarkMode($event)">
           <svg
 v-if="!darkMode"
 viewBox="0 0 24 24"
@@ -48,8 +48,11 @@ fill="currentColor"
       </a-tooltip>
       <div class="login-form-wrapper">
         <div class="login-header">
-          <img :src="logo" alt="Logo" class="brand-logo" />
-          <!-- <p class="login-subtitle">Sign in to your account</p> -->
+          <template v-if="$config.logo && $config.logoDark">
+            <img :src="$config.logo" alt="Logo" class="brand-logo brand-logo--light" />
+            <img :src="$config.logoDark" alt="Logo" class="brand-logo brand-logo--dark" />
+          </template>
+          <img v-else :src="logo" alt="Logo" class="brand-logo" />
         </div>
 
         <a-form
@@ -263,8 +266,9 @@ import { getAPI, postAPI } from '@/api'
 import store from '@/store'
 import { mapActions } from 'vuex'
 import { sourceToken } from '@/utils/request'
-import { SERVER_MANAGER, LAST_SELECTED_DOMAIN, LOGIN_THEME } from '@/store/mutation-types'
+import { SERVER_MANAGER, LAST_SELECTED_DOMAIN } from '@/store/mutation-types'
 import { setStore, getStore } from '@/utils/storage'
+import { toggleThemeWithTransition } from '@/utils/theme'
 import TranslationMenu from '@/components/header/TranslationMenu'
 
 export default {
@@ -274,7 +278,6 @@ export default {
   data () {
     return {
       idps: [],
-      darkMode: false,
       customActiveKey: 'cs',
       customActiveKeyOauth: false,
       loginBtn: false,
@@ -325,7 +328,13 @@ export default {
     }
   },
   computed: {
+    darkMode () {
+      return this.$store.getters.darkMode
+    },
     logo () {
+      if (this.$store.getters.darkMode && this.$config.logoDark) {
+        return this.$config.logoDark
+      }
       return this.$config.logo || 'assets/logo.svg'
     },
     appTitle () {
@@ -386,7 +395,6 @@ export default {
     }
   },
   created () {
-    this.initTheme()
     if (this.$config.multipleServer) {
       this.server = this.$localStorage.get(SERVER_MANAGER) || this.$config.servers[0]
     }
@@ -403,30 +411,12 @@ export default {
   },
   methods: {
     ...mapActions(['Login', 'Logout', 'OauthLogin']),
-    initTheme () {
-      const stored = this.$localStorage.get(LOGIN_THEME)
-      if (stored === 'dark' || stored === 'light') {
-        this.darkMode = stored === 'dark'
-        return
-      }
-      // no explicit choice yet, follow the browser setting
-      const query = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)')
-      if (!query) {
-        return
-      }
-      this.darkMode = query.matches
-      const handler = (e) => {
-        if (!this.$localStorage.get(LOGIN_THEME)) {
-          this.darkMode = e.matches
-        }
-      }
-      if (query.addEventListener) {
-        query.addEventListener('change', handler)
-      }
-    },
-    toggleDarkMode () {
-      this.darkMode = !this.darkMode
-      this.$localStorage.set(LOGIN_THEME, this.darkMode ? 'dark' : 'light')
+    toggleDarkMode (event) {
+      const nextDarkMode = !this.darkMode
+      toggleThemeWithTransition(event, nextDarkMode, async () => {
+        this.$store.dispatch('SetDarkMode', nextDarkMode)
+        await this.$nextTick()
+      })
     },
     initForm () {
       this.formRef = ref()
@@ -938,6 +928,10 @@ html, body {
     color: #8c8c8c;
     margin: 0;
   }
+
+  .brand-logo--dark {
+    display: none;
+  }
 }
 
 .login-footer {
@@ -1305,6 +1299,18 @@ html, body {
         border-color: #40a9ff;
         color: #40a9ff;
       }
+    }
+  }
+}
+
+.login-container.dark {
+  .login-header {
+    .brand-logo--light {
+      display: none;
+    }
+
+    .brand-logo--dark {
+      display: block;
     }
   }
 }

@@ -45,7 +45,7 @@
                 v-else-if="children.meta.icon && Array.isArray(children.meta.icon)"
                 :icon="children.meta.icon"
                 class="anticon"
-                :style="[$store.getters.darkMode ? { color: 'rgba(255, 255, 255, 0.65)' } : { color: '#888' }]" />
+                :style="[$store.getters.darkMode ? { color: 'rgba(255, 255, 255, 0.85)' } : { color: '#888' }]" />
               <render-icon v-else :svgIcon="children.meta.icon" />
               <span>{{ $t(children.meta.title) }}</span>
             </router-link>
@@ -62,7 +62,7 @@
             v-else-if="item.meta.icon && Array.isArray(item.meta.icon)"
             :icon="item.meta.icon"
             class="anticon"
-            :style="[$store.getters.darkMode ? { color: 'rgba(255, 255, 255, 0.65)' } : { color: '#888' }]"
+            :style="[$store.getters.darkMode ? { color: 'rgba(255, 255, 255, 0.85)' } : { color: '#888' }]"
             @click="() => { handleClickParentMenu(item) }" />
           <span>{{ $t(item.meta.title) }}</span>
         </router-link>

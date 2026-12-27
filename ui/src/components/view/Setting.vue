@@ -221,6 +221,9 @@ export default {
   watch: {
     projectView () {
       this.fetchData()
+    },
+    '$store.getters.darkMode' (darkMode) {
+      this.layoutMode = darkMode ? 'dark' : 'light'
     }
   },
   created () {
@@ -229,7 +232,7 @@ export default {
   methods: {
     fetchData () {
       this.originalSetting = Object.assign({}, this.$config.theme)
-      this.layoutMode = this.$config.theme['@layout-mode'] || 'light'
+      this.layoutMode = this.$store.getters.darkMode ? 'dark' : (this.$config.theme['@layout-mode'] || 'light')
       this.uiSettings = this.$config.theme
     },
     switchLayoutMode () {

@@ -24,13 +24,24 @@
       }"
       :src="$config.minilogo" />
   </div>
-  <div v-else-if="$config.logo">
+  <div
+    v-else-if="$config.logo && $config.logoDark"
+    class="logo-switcher"
+    :class="{ 'is-dark-logo': theme === 'dark' }">
     <img
-      :style="{
-        width: $config.theme['@logo-width'],
-        height: $config.theme['@logo-height']
-      }"
+      class="logo-img logo-img--light"
+      :style="logoStyle"
       :src="$config.logo" />
+    <img
+      class="logo-img logo-img--dark"
+      :style="logoStyle"
+      :src="$config.logoDark" />
+  </div>
+  <div v-else-if="logoSrc">
+    <img
+      class="logo-img"
+      :style="logoStyle"
+      :src="logoSrc" />
   </div>
 </template>
 
@@ -55,7 +66,59 @@ export default {
       type: Boolean,
       default: false,
       required: false
+    },
+    theme: {
+      type: String,
+      default: 'light',
+      required: false
+    }
+  },
+  computed: {
+    logoStyle () {
+      return {
+        width: this.$config.theme['@logo-width'],
+        height: this.$config.theme['@logo-height'],
+        objectFit: 'contain'
+      }
+    },
+    logoSrc () {
+      if ((this.theme === 'dark' || this.$store.getters.darkMode) && this.$config.logoDark) {
+        return this.$config.logoDark
+      }
+      return this.$config.logo
     }
   }
 }
 </script>
+
+<style lang="less">
+.logo-switcher {
+  .logo-img--dark {
+    display: none;
+  }
+
+  .logo-img--light {
+    display: inline-block;
+  }
+
+  &.is-dark-logo {
+    .logo-img--light {
+      display: none;
+    }
+
+    .logo-img--dark {
+      display: inline-block;
+    }
+  }
+}
+
+.dark-mode .logo-switcher {
+  .logo-img--light {
+    display: none;
+  }
+
+  .logo-img--dark {
+    display: inline-block;
+  }
+}
+</style>

@@ -26,6 +26,7 @@ import iconsUse from '@/core/lazy_lib/icons_use'
 import 'ant-design-vue/dist/antd.min.css'
 import 'vue-cropper/dist/index.css'
 import '@/style/vars.less'
+import '@/style/dark-mode.less'
 
 // ext library
 import PermissionHelper from '@/utils/helper/permission'

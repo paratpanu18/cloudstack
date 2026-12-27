@@ -508,6 +508,28 @@
                 :status="zoneSelected ? 'process' : 'wait'">
                 <template #description>
                   <div v-if="zoneSelected">
+                    <a-alert
+                      v-if="shouldWarnMissingSshKey && !loading.sshKeyPairs"
+                      type="warning"
+                      show-icon
+                      style="margin-bottom: 16px"
+                      :message="$t('label.ssh.key.pair.recommended')">
+                      <template #description>
+                        <div>
+                          {{ hasNoSshKeyPairs
+                            ? $t('message.warn.no.ssh.key.pairs.non.password.template')
+                            : $t('message.warn.select.ssh.key.pair.non.password.template') }}
+                        </div>
+                        <a-button
+                          v-if="isUserAllowedToAddSshKey"
+                          type="primary"
+                          size="small"
+                          style="margin-top: 8px"
+                          @click="openAddSshKeyModal">
+                          {{ $t('label.add.ssh.key.pair') }}
+                        </a-button>
+                      </template>
+                    </a-alert>
                     <ssh-key-pair-selection
                       :owner="owner"
                       :items="options.sshKeyPairs"
@@ -964,6 +986,50 @@
         </a-affix>
       </a-col>
     </a-row>
+    <a-modal
+      v-if="showSshKeyConfirmModal"
+      :visible="showSshKeyConfirmModal"
+      :title="$t('label.confirm.deploy.without.ssh.key')"
+      :closable="true"
+      :maskClosable="false"
+      centered
+      @cancel="showSshKeyConfirmModal = false">
+      <p>
+        {{ hasNoSshKeyPairs
+          ? $t('message.confirm.deploy.no.ssh.key.pairs')
+          : $t('message.confirm.deploy.without.ssh.key') }}
+      </p>
+      <template #footer>
+        <a-button @click="showSshKeyConfirmModal = false">
+          {{ $t('label.cancel') }}
+        </a-button>
+        <a-button
+          v-if="isUserAllowedToAddSshKey"
+          type="primary"
+          @click="openAddSshKeyModalFromConfirm">
+          {{ $t('label.add.ssh.key.pair') }}
+        </a-button>
+        <a-button
+          :type="isUserAllowedToAddSshKey ? 'default' : 'primary'"
+          @click="confirmLaunchWithoutSshKey">
+          {{ $t('label.launch.anyway') }}
+        </a-button>
+      </template>
+    </a-modal>
+    <a-modal
+      v-if="showAddSshKeyModal"
+      :visible="showAddSshKeyModal"
+      :title="$t('label.create.ssh.key.pair')"
+      :closable="true"
+      :maskClosable="false"
+      :footer="null"
+      centered
+      width="auto"
+      @cancel="showAddSshKeyModal = false">
+      <create-ssh-key-pair
+        @ssh-key-created="handleSshKeyCreated"
+        @close-action="showAddSshKeyModal = false" />
+    </a-modal>
   </div>
 </template>
 
@@ -994,6 +1060,7 @@ import AffinityGroupSelection from '@views/compute/wizard/AffinityGroupSelection
 import NetworkSelection from '@views/compute/wizard/NetworkSelection'
 import NetworkConfiguration from '@views/compute/wizard/NetworkConfiguration'
 import SshKeyPairSelection from '@views/compute/wizard/SshKeyPairSelection'
+import CreateSshKeyPair from '@views/compute/CreateSSHKeyPair'
 import UserDataSelection from '@views/compute/wizard/UserDataSelection'
 import SecurityGroupSelection from '@views/compute/wizard/SecurityGroupSelection'
 import TooltipLabel from '@/components/widgets/TooltipLabel'
@@ -1011,6 +1078,7 @@ export default {
     ZoneBlockRadioGroupSelect,
     BlockRadioGroupSelect,
     SshKeyPairSelection,
+    CreateSshKeyPair,
     UserDataSelection,
     NetworkConfiguration,
     NetworkSelection,
@@ -1213,7 +1281,10 @@ export default {
       selectedExtensionId: null,
       zoneAllowsBackupOperations: false,
       selectedBackupOffering: null,
-      backupSchedules: []
+      backupSchedules: [],
+      showSshKeyConfirmModal: false,
+      showAddSshKeyModal: false,
+      sshKeySearchKeyword: ''
     }
   },
   computed: {
@@ -1569,6 +1640,22 @@ export default {
     },
     isUserAllowedToListSshKeys () {
       return Boolean('listSSHKeyPairs' in this.$store.getters.apis)
+    },
+    isUserAllowedToAddSshKey () {
+      return Boolean('createSSHKeyPair' in this.$store.getters.apis || 'registerSSHKeyPair' in this.$store.getters.apis)
+    },
+    isNonPasswordTemplateSelected () {
+      return this.imageType === 'templateid' && Boolean(this.template && this.template.id && this.template.passwordenabled === false)
+    },
+    shouldWarnMissingSshKey () {
+      return this.isUserAllowedToListSshKeys && this.isNonPasswordTemplateSelected && (!this.sshKeyPairs || this.sshKeyPairs.length === 0)
+    },
+    hasNoSshKeyPairs () {
+      if (this.loading.sshKeyPairs) {
+        return false
+      }
+      const hasActiveSearch = Boolean(this.sshKeySearchKeyword && this.sshKeySearchKeyword.trim().length > 0)
+      return !hasActiveSearch && (this.rowCount.sshKeyPairs || 0) === 0 && (this.options.sshKeyPairs || []).length === 0
     },
     isUserAllowedToListUserDatas () {
       return Boolean('listUserData' in this.$store.getters.apis)
@@ -2269,6 +2356,52 @@ export default {
       this.form.keypairs = names
       this.sshKeyPairs = names.map((sshKeyPair) => { return sshKeyPair.name })
     },
+    openAddSshKeyModal () {
+      this.showAddSshKeyModal = true
+    },
+    openAddSshKeyModalFromConfirm () {
+      this.showSshKeyConfirmModal = false
+      this.showAddSshKeyModal = true
+    },
+    confirmLaunchWithoutSshKey () {
+      this.showSshKeyConfirmModal = false
+      this.handleSubmit(null, true)
+    },
+    handleSshKeyCreated (createdKey) {
+      const keyName = createdKey?.name
+      this.sshKeySearchKeyword = ''
+      const sshKeyParams = {
+        list: 'listSSHKeyPairs',
+        options: {
+          page: 1,
+          pageSize: this.params.sshKeyPairs.options.pageSize || 10,
+          account: this.owner.account,
+          domainid: this.owner.domainid,
+          projectid: this.owner.projectid,
+          keyword: undefined,
+          listall: this.params.sshKeyPairs.options.listall
+        }
+      }
+      this.fetchOptions(sshKeyParams, 'sshKeyPairs').then(() => {
+        if (!keyName) {
+          return
+        }
+        const refreshedList = Array.isArray(this.options.sshKeyPairs) ? this.options.sshKeyPairs : []
+        const matchedKey = refreshedList.find((item) => item.name === keyName) || createdKey
+        const existingKeys = Array.isArray(this.form.keypairs) ? this.form.keypairs : []
+        if (!existingKeys.some((item) => item.name === keyName)) {
+          this.updateSshKeyPairs([...existingKeys, matchedKey])
+        }
+      }).catch((error) => {
+        console.error('Error refreshing SSH key pairs:', error)
+        if (keyName) {
+          const existingKeys = Array.isArray(this.form.keypairs) ? this.form.keypairs : []
+          if (!existingKeys.some((item) => item.name === keyName)) {
+            this.updateSshKeyPairs([...existingKeys, createdKey])
+          }
+        }
+      })
+    },
     updateUserData (id) {
       if (id === '0') {
         this.form.userdataid = undefined
@@ -2385,7 +2518,7 @@ export default {
       this.form.stayonpage = true
       this.handleSubmit(e.domEvent)
     },
-    handleSubmit (e) {
+    handleSubmit (e, skipSshKeyCheck = false) {
       console.log('wizard submit')
       if (this.loading.deploy) return
       this.formRef.value.validate().then(async () => {
@@ -2415,6 +2548,10 @@ export default {
             message: this.$t('message.request.failed'),
             description: this.$t('error.form.message')
           })
+          return
+        }
+        if (!skipSshKeyCheck && this.shouldWarnMissingSshKey) {
+          this.showSshKeyConfirmModal = true
           return
         }
 
@@ -3279,6 +3416,9 @@ export default {
       this.fetchImages(this.imageSearchFilters)
     },
     handleSearchFilter (name, options) {
+      if (name === 'sshKeyPairs') {
+        this.sshKeySearchKeyword = options?.keyword || ''
+      }
       this.params[name].options = { ...this.params[name].options, ...options }
       this.fetchOptions(this.params[name], name)
     },

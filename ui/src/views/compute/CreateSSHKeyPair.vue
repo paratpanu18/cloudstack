@@ -200,6 +200,7 @@ export default {
           params.publickey = values.publickey
           postAPI('registerSSHKeyPair', params).then(json => {
             this.$message.success(this.$t('message.success.register.keypair') + ' ' + values.name)
+            this.$emit('ssh-key-created', json.registersshkeypairresponse?.keypair || { name: values.name })
           }).catch(error => {
             this.$notifyError(error)
           }).finally(() => {
@@ -210,6 +211,7 @@ export default {
         } else {
           postAPI('createSSHKeyPair', params).then(json => {
             this.$message.success(this.$t('message.success.create.keypair') + ' ' + values.name)
+            this.$emit('ssh-key-created', json.createsshkeypairresponse?.keypair || { name: values.name })
             if (json.createsshkeypairresponse?.keypair?.privatekey) {
               this.isSubmitted = true
               const key = json.createsshkeypairresponse.keypair.privatekey

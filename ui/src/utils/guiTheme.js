@@ -18,8 +18,10 @@
 import { vueProps } from '@/vue-app'
 import { getAPI } from '@/api'
 import { loadLanguageAsync } from '../locales'
+import { getStoredDarkMode } from '@/utils/theme'
 
 export async function applyCustomGuiTheme (accountid, domainid) {
+  const previousThemeJson = JSON.stringify(vueProps.$config?.theme || {})
   await fetch('config.json').then(response => response.json()).then(config => {
     vueProps.$config = config
   })
@@ -42,7 +44,7 @@ export async function applyCustomGuiTheme (accountid, domainid) {
     guiTheme = await fetchGuiTheme({ listonlydefaulttheme: true })
   }
 
-  await applyDynamicCustomization(guiTheme)
+  await applyDynamicCustomization(guiTheme, previousThemeJson)
 }
 
 async function fetchGuiTheme (params) {
@@ -56,7 +58,7 @@ async function fetchGuiTheme (params) {
   })
 }
 
-async function applyDynamicCustomization (response) {
+async function applyDynamicCustomization (response, previousThemeJson) {
   let jsonConfig
 
   if (response?.jsonconfiguration) {
@@ -91,10 +93,13 @@ async function applyDynamicCustomization (response) {
     })
   }
 
-  if (vueProps.$store) {
-    vueProps.$store.dispatch('SetDarkMode', (vueProps.$config.theme['@layout-mode'] === 'dark'))
+  if (vueProps.$store && getStoredDarkMode() === null && jsonConfig?.theme?.['@layout-mode']) {
+    vueProps.$store.dispatch('SyncDarkMode', (jsonConfig.theme['@layout-mode'] === 'dark'))
   }
-  window.less.modifyVars(vueProps.$config.theme)
+  const nextThemeJson = JSON.stringify(vueProps.$config.theme || {})
+  if (vueProps.$store && nextThemeJson !== previousThemeJson && window.less && typeof window.less.modifyVars === 'function') {
+    window.less.modifyVars(vueProps.$config.theme)
+  }
 
   vueProps.$config.favicon = jsonConfig?.favicon ?? vueProps.$config.favicon
   vueProps.$config.css = response?.css ?? null
@@ -121,12 +126,13 @@ async function applyStaticCustomization (favicon, css) {
   document.getElementById('favicon').href = favicon
 
   let style = document.getElementById('guiThemeCSS')
+  const safeCss = css || ''
   if (style != null) {
-    style.innerHTML = css
+    style.innerHTML = safeCss
   } else {
     style = document.createElement('style')
     style.setAttribute('id', 'guiThemeCSS')
-    style.innerHTML = css
+    style.innerHTML = safeCss
     document.body.appendChild(style)
   }
 }

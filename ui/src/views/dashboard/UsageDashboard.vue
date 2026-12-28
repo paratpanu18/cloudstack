@@ -18,34 +18,14 @@
 <template>
   <a-row class="capacity-dashboard" :gutter="[12,12]">
     <a-col :xs="{ span: 24 }" :lg="{ span: 12 }" :xl="{ span: 8 }" :xxl="{ span: 8 }">
+      <dashboard-info-card :showProject="showProject" :project="project" />
+    </a-col>
+    <a-col :xs="{ span: 24 }" :lg="{ span: 12 }" :xl="{ span: 8 }" :xxl="{ span: 8 }">
       <chart-card :loading="loading" class="dashboard-card">
         <template #title>
           <div class="center">
             <h3>
               <dashboard-outlined /> {{ $t('label.resources') }}
-              <span style="float: right" v-if="showProject">
-                <a-dropdown>
-                  <template #overlay>
-                    <a-menu>
-                      <a-menu-item>
-                        <router-link :to="{ path: '/project/' + project.id }">
-                          <project-outlined/>
-                            {{ $t('label.view') }} {{  $t('label.project') }}
-                        </router-link>
-                      </a-menu-item>
-                      <a-menu-item v-if="showProject && ['Admin'].includes($store.getters.userInfo.roletype)">
-                        <router-link :to="{ path: '/project/' + project.id, query: { tab: 'limits.configure' } }">
-                          <setting-outlined/>
-                          {{ $t('label.configure') }} {{ $t('label.project') }} {{ $t('label.limits') }}
-                        </router-link>
-                      </a-menu-item>
-                    </a-menu>
-                  </template>
-                  <a-button size="small" type="text">
-                    <more-outlined />
-                  </a-button>
-                </a-dropdown>
-              </span>
             </h3>
           </div>
         </template>
@@ -163,7 +143,7 @@
       </chart-card>
     </a-col>
     <a-col :xs="{ span: 24 }" :lg="{ span: 12 }" :xl="{ span: 8 }" :xxl="{ span: 8 }" v-if="'listVirtualMachines' in $store.getters.apis">
-      <chart-card :loading="loading" class="dashboard-compute">
+      <chart-card :loading="loading" class="dashboard-card">
         <template #title>
           <div class="center">
             <h3>
@@ -200,43 +180,7 @@
         </a-row>
         <a-divider style="margin: 1px 0px; border-width: 0px;"/>
         <div
-          v-for="usageType in ['vm', 'cpu', 'memory', 'gpu', 'project']"
-          :key="usageType">
-          <div v-if="usageType + 'total' in entity">
-            <div>
-              <strong>
-                {{ $t(getLabel(usageType)) }}
-              </strong>
-              <span style="float: right">
-              {{ getValue(usageType, entity[usageType + 'total']) }} {{ $t('label.used') }}
-              </span>
-            </div>
-            <a-progress
-            status="active"
-            :percent="parseFloat(getPercentUsed(entity[usageType + 'total'], entity[usageType + 'limit']))"
-            :format="p => entity[usageType + 'limit'] !== '-1' && entity[usageType + 'limit'] !== 'Unlimited' ? p.toFixed(0) + '%' : ''"
-            :stroke-color="getStrokeColor(entity[usageType + 'available'])"
-            size="small"
-            />
-            <br/>
-            <div style="text-align: center">
-              {{ entity[usageType + 'available'] === 'Unlimited' ? $t('label.unlimited') : getValue(usageType, entity[usageType + 'available']) }} {{ $t('label.available') }}
-              {{ entity[usageType + 'limit'] === 'Unlimited' ? '' : (' | ' + getValue(usageType, entity[usageType + 'limit']) + ' ' + $t('label.limit')) }}
-            </div>
-          </div>
-        </div>
-      </chart-card>
-    </a-col>
-    <a-col :xs="{ span: 24 }" :lg="{ span: 12 }" :xl="{ span: 8 }" :xxl="{ span: 8 }">
-      <chart-card :loading="loading" class="dashboard-storage">
-        <template #title>
-          <div class="center">
-            <h3><hdd-outlined /> {{ $t('label.storage') }}</h3>
-          </div>
-        </template>
-        <a-divider style="margin: 6px 0px; border-width: 0px"/>
-        <div
-          v-for="usageType in ['volume', 'snapshot', 'template', 'primarystorage', 'secondarystorage', 'backup', 'backupstorage', 'bucket', 'objectstorage']"
+          v-for="usageType in visibleComputeUsageTypes"
           :key="usageType">
           <div>
             <div>
@@ -261,9 +205,53 @@
             </div>
           </div>
         </div>
+        <div v-if="!loading && visibleComputeUsageTypes.length === 0" class="dashboard-empty-quota dashboard-empty-quota--compact">
+          <inbox-outlined class="dashboard-empty-quota-icon" />
+          <span>{{ $t('message.no.resource.quota') }}</span>
+        </div>
       </chart-card>
     </a-col>
-    <a-col :xs="{ span: 24 }" :lg="{ span: 12 }" :xl="{ span: 8 }" :xxl="{ span: 8 }" class="dashboard-card">
+    <a-col :xs="{ span: 24 }" :lg="{ span: 12 }" :xl="{ span: 8 }" :xxl="{ span: 8 }">
+      <chart-card :loading="loading" class="dashboard-card">
+        <template #title>
+          <div class="center">
+            <h3><hdd-outlined /> {{ $t('label.storage') }}</h3>
+          </div>
+        </template>
+        <a-divider style="margin: 6px 0px; border-width: 0px"/>
+        <div
+          v-for="usageType in visibleStorageUsageTypes"
+          :key="usageType">
+          <div>
+            <div>
+              <strong>
+                {{ $t(getLabel(usageType)) }}
+              </strong>
+              <span style="float: right">
+              {{ getValue(usageType, entity[usageType + 'total']) }} {{ $t('label.used') }}
+              </span>
+            </div>
+            <a-progress
+            status="active"
+            :percent="parseFloat(getPercentUsed(entity[usageType + 'total'], entity[usageType + 'limit']))"
+            :format="p => entity[usageType + 'limit'] !== '-1' && entity[usageType + 'limit'] !== 'Unlimited' ? p.toFixed(0) + '%' : ''"
+            :stroke-color="getStrokeColor(entity[usageType + 'available'])"
+            size="small"
+            />
+            <br/>
+            <div style="text-align: center">
+              {{ entity[usageType + 'available'] === 'Unlimited' ? $t('label.unlimited') : getValue(usageType, entity[usageType + 'available']) }} {{ $t('label.available') }}
+              {{ entity[usageType + 'limit'] === 'Unlimited' ? '' : (' | ' + getValue(usageType, entity[usageType + 'limit']) + ' ' + $t('label.limit')) }}
+            </div>
+          </div>
+        </div>
+        <div v-if="!loading && visibleStorageUsageTypes.length === 0" class="dashboard-empty-quota">
+          <inbox-outlined class="dashboard-empty-quota-icon" />
+          <span>{{ $t('message.no.resource.quota') }}</span>
+        </div>
+      </chart-card>
+    </a-col>
+    <a-col :xs="{ span: 24 }" :lg="{ span: 12 }" :xl="{ span: 8 }" :xxl="{ span: 8 }">
       <chart-card :loading="loading" class="dashboard-card">
         <template #title>
           <div class="center">
@@ -272,7 +260,7 @@
         </template>
         <a-divider style="margin: 6px 0px; border-width: 0px"/>
         <div
-          v-for="usageType in ['ip', 'network', 'vpc']"
+          v-for="usageType in visibleNetworkUsageTypes"
           :key="usageType">
           <div>
             <div>
@@ -296,6 +284,10 @@
               {{ entity[usageType + 'limit'] === 'Unlimited' ? '' : (' | ' + getValue(usageType, entity[usageType + 'limit']) + ' ' + $t('label.limit')) }}
             </div>
           </div>
+        </div>
+        <div v-if="!loading && visibleNetworkUsageTypes.length === 0" class="dashboard-empty-quota">
+          <inbox-outlined class="dashboard-empty-quota-icon" />
+          <span>{{ $t('message.no.resource.quota') }}</span>
         </div>
       </chart-card>
     </a-col>
@@ -305,7 +297,6 @@
       :lg="{ span: 12 }"
       :xl="{ span: 8 }"
       :xxl="{ span: 8 }"
-      class="dashboard-card"
     >
       <chart-card :loading="loading" class="dashboard-card">
         <template #title>
@@ -334,34 +325,6 @@
         </a-list>
       </chart-card>
     </a-col>
-    <a-col :xs="{ span: 24 }" :lg="{ span: 12 }" :xl="{ span: 8 }" :xxl="{ span: 8 }" v-if="'listEvents' in $store.getters.apis">
-      <chart-card :loading="loading" class="dashboard-card dashboard-event">
-        <template #title>
-          <div class="center">
-            <h3><schedule-outlined /> {{ $t('label.events') }}</h3>
-          </div>
-        </template>
-        <a-divider style="margin: 6px 0px; border-width: 0px"/>
-        <a-timeline>
-          <a-timeline-item
-            v-for="event in events"
-            :key="event.id"
-            :color="getEventColour(event)">
-            <span class="dashboard-event-time"><small>{{ $toLocaleDate(event.created) }}</small></span>&nbsp;
-            <span class="dashboard-event-link"><small><router-link :to="{ path: '/event/' + event.id }">{{ event.type }}</router-link></small></span><br/>
-            <span>
-              <resource-label :resourceType="event.resourcetype" :resourceId="event.resourceid" :resourceName="event.resourcename" />
-            </span>
-            <span class="dashboard-event-desc">({{ event.username }}) {{ event.description }}</span>
-          </a-timeline-item>
-        </a-timeline>
-        <router-link :to="{ path: '/event' }">
-          <a-button>
-            {{ $t('label.view') }} {{ $t('label.events') }}
-          </a-button>
-        </router-link>
-      </chart-card>
-    </a-col>
   </a-row>
 </template>
 
@@ -370,16 +333,14 @@ import { getAPI } from '@/api'
 import store from '@/store'
 
 import ChartCard from '@/components/widgets/ChartCard'
-import UsageDashboardChart from '@/views/dashboard/UsageDashboardChart'
-import ResourceLabel from '@/components/widgets/ResourceLabel'
+import DashboardInfoCard from '@/views/dashboard/DashboardInfoCard'
 import Status from '@/components/widgets/Status'
 
 export default {
   name: 'UsageDashboard',
   components: {
     ChartCard,
-    UsageDashboardChart,
-    ResourceLabel,
+    DashboardInfoCard,
     Status
   },
   props: {
@@ -401,7 +362,6 @@ export default {
       showAddAccount: false,
       project: {},
       account: {},
-      events: [],
       data: {
         running: 0,
         stopped: 0,
@@ -424,6 +384,16 @@ export default {
         return this.project
       }
       return this.account
+    },
+    visibleComputeUsageTypes () {
+      return this.visibleUsageTypes(['vm', 'cpu', 'memory', 'gpu', 'project'])
+        .filter(usageType => (usageType + 'total') in this.entity)
+    },
+    visibleStorageUsageTypes () {
+      return this.visibleUsageTypes(['volume', 'snapshot', 'template', 'primarystorage', 'secondarystorage', 'backup', 'backupstorage', 'bucket', 'objectstorage'])
+    },
+    visibleNetworkUsageTypes () {
+      return this.visibleUsageTypes(['ip', 'network', 'vpc'])
     }
   },
   created () {
@@ -509,7 +479,6 @@ export default {
         templates: 0
       }
       this.listInstances()
-      this.listEvents()
       if ('listKubernetesClusters' in this.$store.getters.apis) {
         this.loading = true
         getAPI('listKubernetesClusters', { listall: true, page: 1, pagesize: 1 }).then(json => {
@@ -587,23 +556,21 @@ export default {
         })
       }
     },
-    listEvents () {
-      if (!('listEvents' in this.$store.getters.apis)) {
-        return
+    isUsageTypeVisible (usageType) {
+      const apis = this.$store.getters.apis
+      if (['backup', 'backupstorage'].includes(usageType) && !('listBackups' in apis)) {
+        return false
       }
-      const params = {
-        page: 1,
-        pagesize: 8,
-        listall: true
+      if (['bucket', 'objectstorage'].includes(usageType) && !('listBuckets' in apis)) {
+        return false
       }
-      this.loading = true
-      getAPI('listEvents', params).then(json => {
-        this.events = []
-        this.loading = false
-        if (json && json.listeventsresponse && json.listeventsresponse.event) {
-          this.events = json.listeventsresponse.event
-        }
-      })
+      if (String(this.entity[usageType + 'limit']) === '0') {
+        return false
+      }
+      return true
+    },
+    visibleUsageTypes (usageTypes) {
+      return usageTypes.filter(usageType => this.isUsageTypeVisible(usageType))
     },
     getLabel (usageType) {
       switch (usageType) {
@@ -649,15 +616,6 @@ export default {
     },
     getPercentUsed (total, limit) {
       return (limit === 'Unlimited') ? 0 : (total / limit) * 100
-    },
-    getEventColour (event) {
-      if (event.level === 'ERROR') {
-        return 'red'
-      }
-      if (event.state === 'Completed') {
-        return 'green'
-      }
-      return 'blue'
     }
   }
 }
@@ -687,28 +645,9 @@ export default {
 
   .dashboard-card {
     width: 100%;
-    min-height: 420px;
-  }
-
-  .dashboard-compute {
-    width: 100%;
-    overflow-x:hidden;
-    overflow-y: scroll;
-    max-height: 420px;
-  }
-
-  .dashboard-storage {
-    width: 100%;
-    overflow-x:hidden;
-    overflow-y: scroll;
-    max-height: 420px;
-  }
-
-  .dashboard-event {
-    width: 100%;
-    overflow-x:hidden;
-    overflow-y: scroll;
-    max-height: 420px;
+    height: 420px;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   .center {
@@ -716,9 +655,48 @@ export default {
     text-align: center;
   }
 
+  .dashboard-empty-quota {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 260px;
+    color: rgba(0, 0, 0, 0.45);
+    font-size: 13px;
+    text-align: center;
+
+    &--compact {
+      min-height: 160px;
+    }
+  }
+
+  .dashboard-empty-quota-icon {
+    font-size: 28px;
+    opacity: 0.65;
+  }
+
   @media (max-width: 1200px) {
     .ant-col-xl-8 {
       width: 100%;
     }
   }
+
+  @media (max-width: 575px) {
+    .dashboard-card {
+      height: auto;
+    }
+
+    .dashboard-empty-quota {
+      min-height: 120px;
+    }
+  }
+</style>
+
+<style lang="less">
+.dark-mode {
+  .dashboard-empty-quota {
+    color: rgba(255, 255, 255, 0.55);
+  }
+}
 </style>

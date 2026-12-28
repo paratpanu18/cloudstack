@@ -520,14 +520,6 @@
                             ? $t('message.warn.no.ssh.key.pairs.non.password.template')
                             : $t('message.warn.select.ssh.key.pair.non.password.template') }}
                         </div>
-                        <a-button
-                          v-if="isUserAllowedToAddSshKey"
-                          type="primary"
-                          size="small"
-                          style="margin-top: 8px"
-                          @click="openAddSshKeyModal">
-                          {{ $t('label.add.ssh.key.pair') }}
-                        </a-button>
                       </template>
                     </a-alert>
                     <ssh-key-pair-selection
@@ -2355,9 +2347,6 @@ export default {
     updateSshKeyPairs (names) {
       this.form.keypairs = names
       this.sshKeyPairs = names.map((sshKeyPair) => { return sshKeyPair.name })
-    },
-    openAddSshKeyModal () {
-      this.showAddSshKeyModal = true
     },
     openAddSshKeyModalFromConfirm () {
       this.showSshKeyConfirmModal = false

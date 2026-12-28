@@ -358,15 +358,47 @@ html.dark-mode {
     }
   }
 
-  .ant-form-item-has-error .ant-input-affix-wrapper .ant-input,
-  .ant-form-item-has-error .ant-input-affix-wrapper .ant-input:hover,
-  .ant-form-item-has-error .ant-input-affix-wrapper,
-  .ant-form-item-has-error .ant-input-affix-wrapper:hover,
-  .ant-form-item-has-error .ant-input,
-  .ant-form-item-has-error .ant-input:hover,
-  .ant-form-item-has-error .ant-select:not(.ant-select-customize-input) .ant-select-selector {
-    background-color: transparent;
-    background-image: none;
+  .ant-form-item-has-error,
+  .ant-form-item-has-warning {
+    .ant-input,
+    .ant-input:hover,
+    .ant-input:focus,
+    .ant-input-affix-wrapper,
+    .ant-input-affix-wrapper:hover,
+    .ant-input-affix-wrapper-focused,
+    .ant-input-number,
+    .ant-input-number:hover,
+    .ant-input-number-affix-wrapper,
+    .ant-input-number-affix-wrapper:hover,
+    .ant-select:not(.ant-select-customize-input) .ant-select-selector,
+    .ant-picker,
+    .ant-picker:hover,
+    .ant-cascader-picker:focus .ant-cascader-input,
+    .ant-mention-wrapper .ant-mention-editor,
+    .ant-mention-wrapper .ant-mention-editor:hover {
+      background-color: @dark-secondary-bgColor !important;
+      background-image: none;
+      color: @dark-text-color-3;
+    }
+
+    .ant-input-affix-wrapper .ant-input,
+    .ant-input-affix-wrapper .ant-input:hover,
+    .ant-input-affix-wrapper .ant-input:focus {
+      background-color: transparent !important;
+    }
+
+    .ant-input-affix-wrapper .ant-input-prefix,
+    .ant-input-affix-wrapper .ant-input-suffix {
+      color: @dark-text-color-2;
+    }
+  }
+
+  .ant-form-item-explain-error {
+    color: #ff7875;
+  }
+
+  .ant-form-item-explain-warning {
+    color: #ffc53d;
   }
 
   .ant-badge-status-text {

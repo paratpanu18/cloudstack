@@ -761,7 +761,7 @@ export default {
   flex-shrink: 0;
   font-size: 11px;
   font-weight: 500;
-  color: #d46b08;
+  color: #096dd9;
   margin-left: -4px;
 }
 
@@ -811,7 +811,7 @@ export default {
     }
 
     .member-you {
-      color: #ff9d42;
+      color: #40a9ff;
     }
   }
 }

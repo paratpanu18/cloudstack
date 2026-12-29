@@ -173,7 +173,7 @@ export default {
 
     &:hover,
     &:focus-visible {
-      border-color: #f6871f;
+      border-color: #1890ff;
       background-color: rgba(255, 255, 255, 0.08);
       color: #ffffff;
       outline: none;
@@ -259,7 +259,7 @@ export default {
 
       &:hover,
       &:focus-visible {
-        border-color: #f6871f;
+        border-color: #1890ff;
         background-color: #ffffff;
         color: rgba(0, 0, 0, 0.85);
       }
@@ -294,7 +294,7 @@ export default {
 
       &:hover,
       &:focus-visible {
-        border-color: #ff9d42;
+        border-color: #40a9ff;
         background-color: rgba(255, 255, 255, 0.08);
         color: rgba(255, 255, 255, 0.92);
       }

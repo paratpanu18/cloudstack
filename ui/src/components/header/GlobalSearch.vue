@@ -741,14 +741,14 @@ export default {
     transition: all 0.15s ease;
 
     &:hover {
-      border-color: #f6871f;
-      color: #d46b08;
+      border-color: #1890ff;
+      color: #096dd9;
     }
 
     &--active {
-      border-color: #f6871f;
-      background-color: rgba(246, 135, 31, 0.1);
-      color: #d46b08;
+      border-color: #1890ff;
+      background-color: rgba(24, 144, 255, 0.1);
+      color: #096dd9;
     }
   }
 
@@ -812,11 +812,11 @@ export default {
     transition: background-color 0.1s ease;
 
     &--active {
-      background-color: rgba(246, 135, 31, 0.1);
+      background-color: rgba(24, 144, 255, 0.1);
     }
 
     &--view-all {
-      color: #d46b08;
+      color: #096dd9;
       font-size: 13px;
     }
   }
@@ -835,8 +835,8 @@ export default {
   }
 
   .gs-item--active .gs-item-icon {
-    background-color: rgba(246, 135, 31, 0.16);
-    color: #d46b08;
+    background-color: rgba(24, 144, 255, 0.16);
+    color: #096dd9;
   }
 
   .gs-item-content {
@@ -937,8 +937,8 @@ export default {
     max-width: 180px;
     padding: 2px 8px;
     border-radius: 10px;
-    background-color: rgba(246, 135, 31, 0.12);
-    color: #d46b08;
+    background-color: rgba(24, 144, 255, 0.12);
+    color: #096dd9;
     font-size: 11px;
     font-weight: 500;
     overflow: hidden;
@@ -998,9 +998,9 @@ export default {
 
       &:hover,
       &--active {
-        border-color: #ff9d42;
-        background-color: rgba(246, 135, 31, 0.16);
-        color: #ff9d42;
+        border-color: #40a9ff;
+        background-color: rgba(24, 144, 255, 0.16);
+        color: #40a9ff;
       }
     }
 
@@ -1021,11 +1021,11 @@ export default {
       color: rgba(255, 255, 255, 0.88);
 
       &--active {
-        background-color: rgba(246, 135, 31, 0.16);
+        background-color: rgba(24, 144, 255, 0.16);
       }
 
       &--view-all {
-        color: #ff9d42;
+        color: #40a9ff;
       }
     }
 
@@ -1035,8 +1035,8 @@ export default {
     }
 
     .gs-item--active .gs-item-icon {
-      background-color: rgba(246, 135, 31, 0.24);
-      color: #ff9d42;
+      background-color: rgba(24, 144, 255, 0.24);
+      color: #40a9ff;
     }
 
     .gs-item-badge {
@@ -1049,8 +1049,8 @@ export default {
     }
 
     .gs-footer-scope {
-      background-color: rgba(246, 135, 31, 0.16);
-      color: #ff9d42;
+      background-color: rgba(24, 144, 255, 0.16);
+      color: #40a9ff;
     }
   }
 }

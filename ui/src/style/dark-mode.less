@@ -1618,6 +1618,25 @@ html.dark-mode {
   .dashboard-event-desc {
     color: @dark-text-color-3;
   }
+
+  .domain-limits-tab,
+  .resource-defaults-tab {
+    .ant-input-number-group-addon {
+      background-color: @table-header-bgColor;
+      border-color: @dark-border-color;
+      color: @dark-text-color-2;
+    }
+
+    .not-applicable,
+    .muted-text {
+      color: @dark-text-color-2;
+      opacity: 1;
+    }
+
+    .input-modified {
+      border-color: @dark-accent-text !important;
+    }
+  }
 }
 
 .dashboard-event-time {

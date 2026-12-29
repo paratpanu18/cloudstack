@@ -77,12 +77,7 @@ export default {
     },
     {
       name: 'limits',
-      component: shallowRef(defineAsyncComponent(() => import('@/components/view/ResourceCountUsage.vue')))
-    },
-    {
-      name: 'limits.configure',
-      show: (record, route, user) => { return ['Admin', 'DomainAdmin'].includes(user.roletype) },
-      component: shallowRef(defineAsyncComponent(() => import('@/components/view/ResourceLimitTab.vue')))
+      component: shallowRef(defineAsyncComponent(() => import('@/components/view/DomainLimitsTab.vue')))
     },
     {
       name: 'certificates',

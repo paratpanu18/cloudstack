@@ -32,7 +32,7 @@
                     </router-link>
                   </a-menu-item>
                   <a-menu-item v-if="['Admin'].includes($store.getters.userInfo.roletype)">
-                    <router-link :to="{ path: '/project/' + project.id, query: { tab: 'limits.configure' } }">
+                    <router-link :to="{ path: '/project/' + project.id, query: { tab: 'limits' } }">
                       <setting-outlined />
                       {{ $t('label.configure') }} {{ $t('label.project') }} {{ $t('label.limits') }}
                     </router-link>

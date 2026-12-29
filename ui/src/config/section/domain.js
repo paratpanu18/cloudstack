@@ -76,15 +76,10 @@ export default {
     {
       name: 'domain.limits',
       show: (record, route, user) => { return ['Admin', 'DomainAdmin'].includes(user.roletype) },
-      component: shallowRef(defineAsyncComponent(() => import('@/components/view/ResourceCountUsage.vue')))
+      component: shallowRef(defineAsyncComponent(() => import('@/components/view/DomainLimitsTab.vue')))
     },
     {
-      name: 'limits.configure',
-      show: (record, route, user) => { return ['Admin'].includes(user.roletype) || (['DomainAdmin'].includes(user.roletype) && record.id !== user.domainid) },
-      component: shallowRef(defineAsyncComponent(() => import('@/components/view/ResourceLimitTab.vue')))
-    },
-    {
-      name: 'configure.resource.limit',
+      name: 'domain.resource.defaults',
       show: (record, route, user) => { return ['Admin', 'DomainAdmin'].includes(user.roletype) },
       component: shallowRef(defineAsyncComponent(() => import('@/components/view/ResourceDefaultsTab.vue')))
     },

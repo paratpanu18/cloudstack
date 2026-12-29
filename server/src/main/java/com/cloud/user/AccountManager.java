@@ -208,6 +208,8 @@ public interface AccountManager extends AccountService, Configurable {
 
     void checkApiAccess(Account caller, String command);
 
+    void checkRoleEscalation(Account caller, Account requested);
+
     UserAccount clearUserTwoFactorAuthenticationInSetupStateOnLogin(UserAccount user);
 
     void verifyCallerPrivilegeForUserOrAccountOperations(Account userAccount);

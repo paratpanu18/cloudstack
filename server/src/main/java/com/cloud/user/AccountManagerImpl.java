@@ -1498,7 +1498,8 @@ public class AccountManagerImpl extends ManagerBase implements AccountManager, M
     /**
      * if there is any permission under the requested role that is not permitted for the caller, refuse
      */
-    protected void checkRoleEscalation(Account caller, Account requested) {
+    @Override
+    public void checkRoleEscalation(Account caller, Account requested) {
         if (logger.isDebugEnabled()) {
             logger.debug(String.format("Checking if user of account %s [%s] with role-id [%d] can create an account of type %s [%s] with role-id [%d]",
                     caller.getAccountName(),

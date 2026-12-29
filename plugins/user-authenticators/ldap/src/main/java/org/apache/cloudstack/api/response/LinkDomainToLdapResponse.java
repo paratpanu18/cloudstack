@@ -50,6 +50,19 @@ public class LinkDomainToLdapResponse extends BaseResponse {
     @Param(description = "Id of the role under which the accounts of the auto imported users are created; 0 means the default role for the account type")
     private long roleId;
 
+    @SerializedName("roleuuid")
+    @Param(description = "Public UUID of the configured role")
+    private String roleUuid;
+
+    @SerializedName("rolename")
+    @Param(description = "Name of the configured role")
+    private String roleName;
+
+    public void setRoleDetails(String roleUuid, String roleName) {
+        this.roleUuid = roleUuid;
+        this.roleName = roleName;
+    }
+
     @SerializedName(ApiConstants.ACCOUNT_ID)
     @Param(description = "Domain Admin accountId that is created")
     private String adminId;

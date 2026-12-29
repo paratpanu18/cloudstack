@@ -112,9 +112,14 @@ test('isolated exposure submits forwarding fields and waits for the job before s
   expect(wrapper.vm.loading).toBe(true)
   expect(mocks.$notification.success).not.toHaveBeenCalled()
   expect(refresh).not.toHaveBeenCalled()
-  jobs[0].successMethod()
+  const url = 'https://myapp.example.test'
+  jobs[0].successMethod({ jobresult: { instanceproxy: { url } } })
   await flushPromises()
   expect(mocks.$notification.success).toHaveBeenCalledTimes(1)
+  const link = mocks.$notification.success.mock.calls[0][0].description.children[1]
+  expect(link.type).toBe('a')
+  expect(link.props).toMatchObject({ href: url, target: '_blank' })
+  expect(link.children).toBe(url)
   expect(refresh).toHaveBeenCalledTimes(1)
   expect(wrapper.emitted('close-action')).toHaveLength(1)
 })

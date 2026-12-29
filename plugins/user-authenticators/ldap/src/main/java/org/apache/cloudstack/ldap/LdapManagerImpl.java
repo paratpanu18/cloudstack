@@ -19,6 +19,7 @@ package org.apache.cloudstack.ldap;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,6 +28,9 @@ import javax.naming.ConfigurationException;
 import javax.naming.NamingException;
 import javax.naming.ldap.LdapContext;
 
+import org.apache.cloudstack.acl.Role;
+import org.apache.cloudstack.acl.RoleService;
+import org.apache.cloudstack.acl.RoleType;
 import org.apache.cloudstack.api.LdapValidator;
 import org.apache.cloudstack.api.command.LDAPConfigCmd;
 import org.apache.cloudstack.api.command.LDAPRemoveCmd;
@@ -40,7 +44,9 @@ import org.apache.cloudstack.api.command.LdapListUsersCmd;
 import org.apache.cloudstack.api.command.LdapUserSearchCmd;
 import org.apache.cloudstack.api.command.LinkAccountToLdapCmd;
 import org.apache.cloudstack.api.command.LinkDomainToLdapCmd;
+import org.apache.cloudstack.api.command.ListDomainLdapLinkCmd;
 import org.apache.cloudstack.api.command.UnlinkDomainFromLdapCmd;
+import org.apache.cloudstack.api.command.UpdateDomainLdapLinkCmd;
 import org.apache.cloudstack.api.response.LdapConfigurationResponse;
 import org.apache.cloudstack.api.response.LdapUserResponse;
 import org.apache.cloudstack.api.response.LinkAccountToLdapResponse;
@@ -94,6 +100,9 @@ public class LdapManagerImpl extends ComponentLifecycleBase implements LdapManag
 
     @Inject
     private MessageBus messageBus;
+
+    @Inject
+    private RoleService roleService;
 
     public LdapManagerImpl() {
         super();
@@ -309,8 +318,10 @@ public class LdapManagerImpl extends ComponentLifecycleBase implements LdapManag
         cmdList.add(LDAPConfigCmd.class);
         cmdList.add(LDAPRemoveCmd.class);
         cmdList.add(LinkDomainToLdapCmd.class);
-        cmdList.add(LinkAccountToLdapCmd.class);
+        cmdList.add(ListDomainLdapLinkCmd.class);
+        cmdList.add(UpdateDomainLdapLinkCmd.class);
         cmdList.add(UnlinkDomainFromLdapCmd.class);
+        cmdList.add(LinkAccountToLdapCmd.class);
         return cmdList;
     }
 
@@ -433,32 +444,28 @@ public class LdapManagerImpl extends ComponentLifecycleBase implements LdapManag
 
     @Override
     public boolean unlinkDomainFromLdap(UnlinkDomainFromLdapCmd cmd) {
-        return unlinkDomainFromLdap(cmd.getDomainId());
+        Validate.notNull(cmd.getDomainId(), "domainId cannot be null.");
+        return unlinkDomainFromLdap(cmd.getDomainId().longValue());
     }
 
     private LinkDomainToLdapResponse linkDomainToLdap(Long domainId, String type, String name, Account.Type accountType, Long roleId) {
         Validate.notNull(type, "type cannot be null. It should either be GROUP or OU");
         Validate.notNull(domainId, "domainId cannot be null.");
         Validate.notEmpty(name, "GROUP or OU name cannot be empty");
-        Validate.notNull(accountType, "account type could not be resolved, please provide a valid accounttype or roleid");
+        Validate.notNull(accountType, "Provide a valid accounttype or roleid");
+        LinkType linkType = parseDomainLinkType(type);
+        DomainVO domain = getDomainToLink(domainId);
+        validateDomainLinkAccountType(accountType, roleId);
         long roleIdToPersist = 0L;
-        if (roleId == null) {
-            //Account type should be 0 or 2 when no role is given. check the constants in com.cloud.user.Account
-            Validate.isTrue(accountType== Account.Type.NORMAL || accountType== Account.Type.DOMAIN_ADMIN, "accountype should be either 0(normal user) or 2(domain admin), or a valid roleid should be given");
-        } else {
+        if (roleId != null) {
             roleIdToPersist = roleId;
+            accountManager.checkAccess(CallContext.current().getCallingAccount(), domain);
+            checkDomainLinkRole(domain, name, accountType, roleId);
             if (accountType == Account.Type.ADMIN || accountType == Account.Type.RESOURCE_DOMAIN_ADMIN) {
                 logger.warn(String.format("linking domain %d to ldap %s will auto import accounts with the privileged role %d", domainId, name, roleId));
             }
         }
-        LinkType linkType = LdapManager.LinkType.valueOf(type.toUpperCase());
-        return linkDomainToLdapAndGetResponse(domainId, name, accountType, roleIdToPersist, linkType);
-    }
-
-    @NotNull
-    private LinkDomainToLdapResponse linkDomainToLdapAndGetResponse(Long domainId, String name, Account.Type accountType, long roleId, LinkType linkType) {
-        DomainVO domain = getDomainToLink(domainId);
-        LdapTrustMapVO vo = _ldapTrustMapDao.persist(new LdapTrustMapVO(domain.getId(), linkType, name, accountType, 0, roleId));
+        LdapTrustMapVO vo = _ldapTrustMapDao.persist(new LdapTrustMapVO(domain.getId(), linkType, name, accountType, 0, roleIdToPersist));
         return new LinkDomainToLdapResponse(domain.getUuid(), vo.getType().toString(), vo.getName(), vo.getAccountType().ordinal(), vo.getRoleId());
     }
 
@@ -489,13 +496,97 @@ public class LdapManagerImpl extends ComponentLifecycleBase implements LdapManag
         return new LinkAccountToLdapResponse(domain.getUuid(), vo.getType().toString(), vo.getName(), vo.getAccountType().ordinal(), account.getUuid(), cmd.getAccountName());
     }
 
-    private boolean unlinkDomainFromLdap(Long domainId) {
-        LdapTrustMapVO vo = _ldapTrustMapDao.findByDomainId(domainId);
-        if (vo != null) {
-            removeTrustmap(vo);
-            return true;
+    private LinkType parseDomainLinkType(String type) {
+        try {
+            return LinkType.valueOf(type.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new InvalidParameterValueException("LDAP mapping type must be GROUP or OU");
         }
-        return false;
+    }
+
+    private void validateDomainLinkAccountType(Account.Type accountType, Long roleId) {
+        if (roleId == null && accountType != Account.Type.NORMAL && accountType != Account.Type.DOMAIN_ADMIN) {
+            throw new InvalidParameterValueException("accounttype must be 0 (User) or 2 (Domain Admin) when no roleid is provided");
+        }
+    }
+
+    private void checkDomainLinkRole(DomainVO domain, String name, Account.Type accountType, Long roleId) {
+        Account requested = new AccountVO(name, domain.getId(), null, accountType, RoleType.getRoleByAccountType(roleId, accountType), null);
+        accountManager.checkRoleEscalation(CallContext.current().getCallingAccount(), requested);
+    }
+
+    private DomainVO getAccessibleDomain(long domainId) {
+        DomainVO domain = domainDao.findById(domainId);
+        if (domain == null) {
+            throw new InvalidParameterValueException("Domain does not exist");
+        }
+        accountManager.checkAccess(CallContext.current().getCallingAccount(), domain);
+        return domain;
+    }
+
+    private LinkDomainToLdapResponse describeDomainLink(DomainVO domain, LdapTrustMapVO link, Role role) {
+        LinkDomainToLdapResponse response = new LinkDomainToLdapResponse(domain.getUuid(), link.getType().name(),
+                link.getName(), link.getAccountType().ordinal(), link.getRoleId());
+        response.setObjectName("ldaplink");
+        if (role != null) {
+            response.setRoleDetails(role.getUuid(), role.getName());
+        }
+        return response;
+    }
+
+    @Override
+    public LinkDomainToLdapResponse listDomainLdapLink(long domainId) {
+        DomainVO domain = getAccessibleDomain(domainId);
+        LdapTrustMapVO link = getDomainLinkedToLdap(domainId);
+        if (link == null) {
+            return null;
+        }
+        Role role = link.getRoleId() == 0 ? null : roleService.findRole(link.getRoleId(), true);
+        return describeDomainLink(domain, link, role);
+    }
+
+    @Override
+    public LinkDomainToLdapResponse updateDomainLdapLink(long domainId, String type, String name, Integer accountType, Long roleId) {
+        DomainVO domain = getAccessibleDomain(domainId);
+        if (StringUtils.isBlank(name) || LdapConfiguration.getBaseDn(domainId) == null) {
+            throw new InvalidParameterValueException("A GROUP or OU name and a configured LDAP base DN are required");
+        }
+        LinkType linkType = parseDomainLinkType(type);
+        Role role = roleId == null ? null : roleService.findRole(roleId, true);
+        if (roleId != null && (role == null || role.getState() != Role.State.ENABLED)) {
+            throw new InvalidParameterValueException("Invalid role ID for LDAP domain link");
+        }
+        Account.Type assignmentType = role == null ? (accountType == null ? null : Account.Type.getFromValue(accountType))
+                : RoleType.getAccountTypeByRole(role, null);
+        validateDomainLinkAccountType(assignmentType, roleId);
+        checkDomainLinkRole(domain, name, assignmentType, roleId);
+
+        LdapTrustMapVO link = getDomainLinkedToLdap(domainId);
+        if (link == null) {
+            throw new InvalidParameterValueException("The domain is no longer linked to LDAP");
+        }
+        LdapTrustMapVO update = _ldapTrustMapDao.createForUpdate(link.getId());
+        update.setType(linkType);
+        update.setName(name.trim());
+        update.setAccountType(assignmentType);
+        update.setRoleId(roleId == null ? 0L : roleId);
+        if (!_ldapTrustMapDao.update(link.getId(), update)) {
+            throw new CloudRuntimeException("Unable to update the domain LDAP link");
+        }
+        return describeDomainLink(domain, update, role);
+    }
+
+    @Override
+    public boolean unlinkDomainFromLdap(long domainId) {
+        getAccessibleDomain(domainId);
+        LdapTrustMapVO link = getDomainLinkedToLdap(domainId);
+        if (link == null) {
+            return false;
+        }
+        if (!_ldapTrustMapDao.expunge(link.getId())) {
+            throw new CloudRuntimeException("Unable to remove the domain LDAP link");
+        }
+        return true;
     }
 
     @Override

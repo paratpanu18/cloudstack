@@ -18,6 +18,15 @@
 import { shallowRef, defineAsyncComponent } from 'vue'
 import store from '@/store'
 
+const ldapLinkAction = {
+  icon: 'LinkOutlined',
+  docHelp: 'adminguide/accounts.html#using-an-ldap-server-for-user-authentication',
+  listView: true,
+  dataView: true,
+  popup: true,
+  component: shallowRef(defineAsyncComponent(() => import('@/views/iam/LinkDomainToLdap.vue')))
+}
+
 export default {
   name: 'domain',
   title: 'label.domains',
@@ -155,14 +164,16 @@ export default {
       }
     },
     {
+      ...ldapLinkAction,
+      api: 'listDomainLdapLink',
+      label: 'label.ldap.domain.link.manage',
+      show: record => Boolean(record?.id)
+    },
+    {
+      ...ldapLinkAction,
       api: 'linkDomainToLdap',
-      icon: 'LinkOutlined',
       label: 'label.link.domain.to.ldap',
-      docHelp: 'adminguide/accounts.html#using-an-ldap-server-for-user-authentication',
-      listView: true,
-      dataView: true,
-      popup: true,
-      component: shallowRef(defineAsyncComponent(() => import('@/views/iam/LinkDomainToLdap.vue')))
+      show: (record, getters) => Boolean(record?.id) && !('listDomainLdapLink' in getters.apis)
     },
     {
       api: 'unlinkDomainFromLdap',
@@ -171,6 +182,7 @@ export default {
       docHelp: 'adminguide/accounts.html#using-an-ldap-server-for-user-authentication',
       listView: true,
       dataView: true,
+      show: (record, getters) => Boolean(record?.id) && !('listDomainLdapLink' in getters.apis),
       args: ['domainid'],
       mapping: {
         domainid: {

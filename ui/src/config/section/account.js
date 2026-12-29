@@ -224,6 +224,15 @@ export default {
     {
       api: 'deleteAccount',
       icon: 'delete-outlined',
+      label: 'label.delete.selected.accounts',
+      groupAction: true,
+      groupComponent: true,
+      popup: true,
+      component: shallowRef(defineAsyncComponent(() => import('@/views/iam/BulkDeleteAccounts.vue')))
+    },
+    {
+      api: 'deleteAccount',
+      icon: 'delete-outlined',
       label: 'label.action.delete.account',
       message: 'message.delete.account',
       dataView: true,

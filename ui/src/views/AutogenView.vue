@@ -144,7 +144,7 @@
 
     <div v-show="showAction">
       <keep-alive
-        v-if="currentAction.component && (!currentAction.groupAction || selectedRowKeys.length === 0 || (this.selectedRowKeys.length > 0 && currentAction.api === 'destroyVirtualMachine'))"
+        v-if="currentAction.component && (!currentAction.groupAction || selectedRowKeys.length === 0 || currentAction.groupComponent || currentAction.api === 'destroyVirtualMachine')"
       >
         <a-modal
           :visible="showAction"
@@ -180,6 +180,7 @@
               :chosenColumns="chosenColumns"
               v-bind="{currentAction}"
               @refresh-data="fetchData"
+              @action-loading="actionLoading = $event"
               @poll-action="pollActionCompletion"
               @close-action="closeAction"
               @cancel-bulk-action="handleCancel"
@@ -1376,6 +1377,7 @@ export default {
       this.actionConfirmText = ''
     },
     cancelAction () {
+      if (this.currentAction.groupComponent && this.actionLoading) return
       eventBus.emit('action-closing', { action: this.currentAction })
       this.closeAction()
     },

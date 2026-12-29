@@ -72,6 +72,12 @@ public interface LdapManager extends PluggableService {
 
     boolean unlinkDomainFromLdap(UnlinkDomainFromLdapCmd cmd);
 
+    LinkDomainToLdapResponse listDomainLdapLink(long domainId);
+
+    LinkDomainToLdapResponse updateDomainLdapLink(long domainId, String type, String name, Integer accountType, Long roleId);
+
+    boolean unlinkDomainFromLdap(long domainId);
+
     LdapTrustMapVO getDomainLinkedToLdap(long domainId);
 
     List<LdapTrustMapVO> getDomainLinkage(long domainId);

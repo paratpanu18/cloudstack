@@ -19,7 +19,7 @@
   <div class="form" v-ctrl-enter="submitData">
 
     <div v-if="loading" class="loading">
-      <loading-outlined style="color: #1890ff;" />
+      <loading-outlined :style="{ color: $config.theme['@primary-color'] }" />
     </div>
 
     <div class="form__item">
@@ -200,6 +200,7 @@
 
 <script>
 import { getAPI, postAPI } from '@/api'
+import { h } from 'vue'
 import { waitForProxyJob } from '@/utils/reverseproxy'
 
 const RANDOM_ADJECTIVES = ['swift', 'bright', 'calm', 'brave', 'clever', 'eager', 'gentle', 'happy',
@@ -562,10 +563,15 @@ export default {
         ...(this.isIsolated ? { ipaddressid: this.publicIpId, publicport: this.publicPort } : {}),
         protocol: this.protocol,
         port: this.port
-      }).then(response => waitForProxyJob(this, response, 'addinstanceproxyresponse')).then(() => {
+      }).then(response => waitForProxyJob(this, response, 'addinstanceproxyresponse')).then(result => {
+        const proxy = result?.jobresult?.instanceproxy || result?.instanceproxy || result
+        const url = proxy?.url
+        const description = this.$t('message.success.add.instance.proxy')
         this.$notification.success({
           message: this.$t('label.reverseproxy'),
-          description: this.$t('message.success.add.instance.proxy')
+          description: typeof url === 'string' && /^https?:\/\/[^\s]+$/i.test(url)
+            ? h('div', [h('div', description), h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, url)])
+            : description
         })
         this.$emit('close-action')
         if (this.parentFetchData) {

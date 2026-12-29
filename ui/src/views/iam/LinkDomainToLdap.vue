@@ -16,76 +16,108 @@
 // under the License.
 
 <template>
-  <div class="form-layout" v-ctrl-enter="handleSubmit">
+  <div class="form-layout" v-ctrl-enter="submitForm">
     <a-spin :spinning="loading">
-      <a-form
-        :ref="formRef"
-        :model="form"
-        :rules="rules"
-        layout="vertical"
-        @finish="handleSubmit">
-        <a-form-item name="type" ref="type" :label="$t('label.type')">
-          <a-select
-            v-model:value="form.type"
-            v-focus="true"
-            showSearch
-            optionFilterProp="label"
-            :filterOption="(input, option) => {
-              return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0
-            }" >
-            <a-select-option key="GROUP" label="GROUP">GROUP</a-select-option>
-            <a-select-option key="OU" label="OU">OU</a-select-option>
-          </a-select>
-        </a-form-item>
-        <a-form-item name="ldapdomain" ref="ldapdomain" :label="$t('label.ldap.group.name')">
-          <a-input v-model:value="form.ldapdomain" />
-        </a-form-item>
-        <a-form-item name="assignment" ref="assignment" :label="$t('label.role.type')">
-          <a-radio-group v-model:value="form.assignment">
-            <a-radio value="accounttype">{{ $t('label.account.type') }}</a-radio>
-            <a-radio value="role">{{ $t('label.role') }}</a-radio>
-          </a-radio-group>
-        </a-form-item>
-        <a-form-item v-if="form.assignment === 'accounttype'" name="accounttype" ref="accounttype" :label="$t('label.account.type')">
-          <a-select
-            v-model:value="form.accounttype"
-            showSearch
-            optionFilterProp="label"
-            :filterOption="(input, option) => {
-              return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0
-            }" >
-            <a-select-option key="0" :label="$t('label.user')">{{ $t('label.user') }} (0)</a-select-option>
-            <a-select-option key="2" :label="$t('label.domain.admin')">{{ $t('label.domain.admin') }} (2)</a-select-option>
-          </a-select>
-        </a-form-item>
-        <a-form-item v-else name="roleid" ref="roleid" :label="$t('label.role')">
-          <a-select
-            v-model:value="form.roleid"
-            :loading="roleLoading"
-            showSearch
-            optionFilterProp="label"
-            :filterOption="(input, option) => {
-              return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0
-            }" >
-            <a-select-option v-for="role in roles" :key="role.id" :label="role.name">
-              {{ role.name }} ({{ role.type }})
-            </a-select-option>
-          </a-select>
-        </a-form-item>
-        <a-form-item name="admin" ref="admin" :label="$t('label.admin')">
-          <a-input v-model:value="form.admin" :placeholder="$t('label.admin')" />
-        </a-form-item>
-      </a-form>
-      <div class="action-button">
-        <a-button @click="handleClose">{{ $t('label.cancel') }}</a-button>
-        <a-button :loading="loading" ref="submit" type="primary" @click="handleSubmit">{{ $t('label.ok') }}</a-button>
-      </div>
+      <template v-if="loadError">
+        <a-alert type="error" :message="loadError" />
+        <div class="action-button">
+          <a-button @click="loadLink">{{ $t('label.try.again') }}</a-button>
+        </div>
+      </template>
+      <template v-else-if="link && !editing">
+        <a-descriptions bordered layout="vertical" size="small" :column="1">
+          <a-descriptions-item :label="$t('label.type')">{{ link.type }}</a-descriptions-item>
+          <a-descriptions-item :label="$t('label.ldap.group.name')">{{ link.ldapdomain }}</a-descriptions-item>
+          <a-descriptions-item :label="$t('label.ldap.domain.link.assignment')">
+            {{ assignmentLabel }}
+          </a-descriptions-item>
+        </a-descriptions>
+        <div class="action-button">
+          <a-button @click="handleClose">{{ $t('label.close') }}</a-button>
+          <a-button v-if="canUnlink" danger :disabled="loading" @click="confirmUnlink">
+            {{ $t('label.ldap.domain.link.unlink') }}
+          </a-button>
+          <a-button v-if="canEdit" type="primary" :disabled="loading" @click="editLink">
+            {{ $t('label.ldap.domain.link.edit') }}
+          </a-button>
+        </div>
+      </template>
+      <template v-else-if="loaded && (link || canCreate)">
+        <a-form
+          :model="form"
+          :rules="rules"
+          layout="vertical"
+          @finish="handleSubmit">
+          <a-form-item name="type" ref="type" :label="$t('label.type')">
+            <a-select
+              v-model:value="form.type"
+              v-focus="true"
+              showSearch
+              optionFilterProp="label"
+              :filterOption="(input, option) => {
+                return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0
+              }" >
+              <a-select-option key="GROUP" label="GROUP">GROUP</a-select-option>
+              <a-select-option key="OU" label="OU">OU</a-select-option>
+            </a-select>
+          </a-form-item>
+          <a-form-item name="ldapdomain" ref="ldapdomain" :label="$t('label.ldap.group.name')">
+            <a-input v-model:value="form.ldapdomain" />
+          </a-form-item>
+          <a-form-item v-if="roles.length || form.assignment === 'role'" name="assignment" ref="assignment" :label="$t('label.role.type')">
+            <a-radio-group v-model:value="form.assignment">
+              <a-radio value="accounttype">{{ $t('label.account.type') }}</a-radio>
+              <a-radio value="role">{{ $t('label.role') }}</a-radio>
+            </a-radio-group>
+          </a-form-item>
+          <a-form-item v-if="form.assignment === 'accounttype'" name="accounttype" ref="accounttype" :label="$t('label.account.type')">
+            <a-select
+              v-model:value="form.accounttype"
+              showSearch
+              optionFilterProp="label"
+              :filterOption="(input, option) => {
+                return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0
+              }" >
+              <a-select-option key="0" :label="$t('label.user')">{{ $t('label.user') }} (0)</a-select-option>
+              <a-select-option key="2" :label="$t('label.domain.admin')">{{ $t('label.domain.admin') }} (2)</a-select-option>
+            </a-select>
+          </a-form-item>
+          <a-form-item v-else name="roleid" ref="roleid" :label="$t('label.role')">
+            <a-select
+              v-model:value="form.roleid"
+              :loading="roleLoading"
+              showSearch
+              optionFilterProp="label"
+              :filterOption="(input, option) => {
+                return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0
+              }" >
+              <a-select-option
+                v-if="link?.roleuuid && !roles.some(role => role.id === link.roleuuid)"
+                :key="link.roleuuid"
+                :label="link.rolename"
+                disabled>
+                {{ link.rolename }}
+              </a-select-option>
+              <a-select-option v-for="role in roles" :key="role.id" :label="role.name">
+                {{ role.name }} ({{ role.type }})
+              </a-select-option>
+            </a-select>
+          </a-form-item>
+          <a-form-item v-if="!editing" name="admin" ref="admin" :label="$t('label.admin')">
+            <a-input v-model:value="form.admin" :placeholder="$t('label.admin')" />
+          </a-form-item>
+          <div class="action-button">
+            <a-button :disabled="loading" @click="editing ? editing = false : handleClose()">{{ $t('label.cancel') }}</a-button>
+            <a-button :loading="loading" ref="submit" type="primary" html-type="submit">{{ $t('label.ok') }}</a-button>
+          </div>
+        </a-form>
+      </template>
+      <a-alert v-else-if="loaded" type="info" :message="$t('message.ldap.domain.link.absent')" />
     </a-spin>
   </div>
 </template>
 
 <script>
-import { ref, reactive, toRaw } from 'vue'
 import { getAPI, postAPI } from '@/api'
 import store from '@/store'
 
@@ -100,31 +132,103 @@ export default {
   data () {
     return {
       loading: false,
+      loaded: false,
+      loadError: '',
+      link: null,
+      editing: false,
       roleLoading: false,
-      roles: []
-    }
-  },
-  created () {
-    this.initForm()
-    this.fetchRoles()
-  },
-  methods: {
-    initForm () {
-      this.formRef = ref()
-      this.form = reactive({
+      roles: [],
+      form: {
         type: 'GROUP',
-        ldapdomain: null,
+        ldapdomain: '',
         assignment: 'accounttype',
         accounttype: '0',
         roleid: null,
-        admin: null
-      })
-      this.rules = reactive({
-        type: [{ required: true, message: this.$t('message.error.select') }],
-        ldapdomain: [{ required: true, message: this.$t('message.error.required.input') }],
-        accounttype: [{ required: true, message: this.$t('message.error.select') }],
+        admin: ''
+      }
+    }
+  },
+  computed: {
+    canCreate () {
+      return 'linkDomainToLdap' in store.getters.apis
+    },
+    canEdit () {
+      return 'updateDomainLdapLink' in store.getters.apis
+    },
+    canUnlink () {
+      return 'unlinkDomainFromLdap' in store.getters.apis
+    },
+    assignmentLabel () {
+      if (Number(this.link.roleid)) {
+        return this.link.rolename || this.$t('message.ldap.domain.link.role.unavailable', { id: this.link.roleid })
+      }
+      return this.$t(Number(this.link.accounttype) === 2 ? 'label.domain.admin' : 'label.user')
+    },
+    rules () {
+      return {
+        ldapdomain: [{ required: true, whitespace: true, message: this.$t('message.error.required.input') }],
         roleid: [{ required: true, message: this.$t('message.error.select') }]
+      }
+    }
+  },
+  created () {
+    this.loadLink()
+    if (store.getters.features.dynamicrolesenabled && 'listRoles' in store.getters.apis) {
+      this.fetchRoles()
+    }
+  },
+  methods: {
+    async loadLink () {
+      if (!('listDomainLdapLink' in store.getters.apis)) {
+        this.loaded = true
+        return
+      }
+      this.loading = true
+      this.loadError = ''
+      try {
+        const { listdomainldaplinkresponse: response } = await getAPI('listDomainLdapLink', { domainid: this.resource.id })
+        this.link = response.ldaplink?.[0] || null
+        this.loaded = true
+      } catch (error) {
+        this.loadError = error.response?.headers?.['x-description'] || error.message
+      } finally {
+        this.loading = false
+      }
+    },
+    editLink () {
+      this.form = {
+        type: this.link.type,
+        ldapdomain: this.link.ldapdomain,
+        assignment: Number(this.link.roleid) ? 'role' : 'accounttype',
+        accounttype: Number(this.link.accounttype) === 2 ? '2' : '0',
+        roleid: this.link.roleuuid || null,
+        admin: ''
+      }
+      this.editing = true
+    },
+    confirmUnlink () {
+      this.$confirm({
+        title: this.$t('label.ldap.domain.link.unlink'),
+        content: this.$t('message.ldap.domain.link.unlink'),
+        okText: this.$t('label.ldap.domain.link.unlink'),
+        okType: 'danger',
+        onOk: async () => {
+          this.loading = true
+          try {
+            await postAPI('unlinkDomainFromLdap', { domainid: this.resource.id })
+            this.$notification.success({ message: this.$t('label.ldap.domain.link.unlink') })
+            this.$emit('refresh-data')
+            this.handleClose()
+          } catch (error) {
+            this.$notifyError(error)
+          } finally {
+            this.loading = false
+          }
+        }
       })
+    },
+    submitForm () {
+      if (this.$refs.submit) this.$refs.submit.$el.click()
     },
     fetchRoles () {
       this.roleLoading = true
@@ -136,9 +240,11 @@ export default {
           roles = roles.filter(role => role.type === 'User' || role.type === 'DomainAdmin')
         }
         this.roles = roles
-        if (roles.length > 0) {
-          this.form.roleid = roles[0].id
-        }
+      }).catch(error => {
+        this.$notification.error({
+          message: this.$t('message.request.failed'),
+          description: error.message
+        })
       }).finally(() => {
         this.roleLoading = false
       })
@@ -146,48 +252,34 @@ export default {
     handleClose () {
       this.$emit('close-action')
     },
-    handleSubmit (e) {
-      e.preventDefault()
+    async handleSubmit () {
       if (this.loading) return
-      this.formRef.value.validate().then(() => {
-        const values = toRaw(this.form)
-        const params = {
-          domainid: this.resource.id,
-          type: values.type,
-          ldapdomain: values.ldapdomain
-        }
-        if (values.assignment === 'role') {
-          params.roleid = values.roleid
-        } else {
-          params.accounttype = values.accounttype
-        }
-        if (values.admin) {
-          params.admin = values.admin
-        }
-        this.loading = true
-        postAPI('linkDomainToLdap', params).then(response => {
-          const result = response.linkdomaintoldapresponse || {}
-          this.$notification.success({
-            message: this.$t('label.link.domain.to.ldap'),
-            description: `${this.$t('label.link.domain.to.ldap')} ${this.resource.name}`
-          })
-          if (result.roleid && result.roleid > 0) {
-            console.log('LDAP domain link uses role id ' + result.roleid)
-          }
-          this.$emit('refresh-data')
-          this.handleClose()
-        }).catch(error => {
-          this.$notification.error({
-            message: this.$t('message.request.failed'),
-            description: (error.response && error.response.headers && error.response.headers['x-description']) || error.message,
-            duration: 0
-          })
-        }).finally(() => {
-          this.loading = false
+      const { type, ldapdomain, assignment, roleid, accounttype, admin } = this.form
+      const params = { domainid: this.resource.id, type, ldapdomain: ldapdomain.trim() }
+      if (assignment === 'role') {
+        params.roleid = roleid
+      } else {
+        params.accounttype = accounttype
+      }
+      if (admin) {
+        params.admin = admin
+      }
+      this.loading = true
+      try {
+        const api = this.editing ? 'updateDomainLdapLink' : 'linkDomainToLdap'
+        await postAPI(api, params)
+        this.$notification.success({ message: this.$t(this.editing ? 'label.ldap.domain.link.edit' : 'label.link.domain.to.ldap') })
+        this.$emit('refresh-data')
+        this.handleClose()
+      } catch (error) {
+        this.$notification.error({
+          message: this.$t('message.request.failed'),
+          description: error.response?.headers?.['x-description'] || error.message,
+          duration: 0
         })
-      }).catch(error => {
-        this.formRef.value.scrollToField(error.errorFields[0].name)
-      })
+      } finally {
+        this.loading = false
+      }
     }
   }
 }

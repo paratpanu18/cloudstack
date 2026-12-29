@@ -104,6 +104,22 @@ public class LdapTrustMapVO implements InternalIdentity {
         return roleId;
     }
 
+    public void setType(LdapManager.LinkType type) {
+        this.type = type;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setAccountType(Account.Type accountType) {
+        this.accountType = accountType;
+    }
+
+    public void setRoleId(long roleId) {
+        this.roleId = roleId;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {

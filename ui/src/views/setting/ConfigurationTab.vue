@@ -157,7 +157,7 @@ export default {
       this.subgroup = this.$route.query.subgroup || ''
       this.page = parseInt(this.$route.query.page) || 1
       this.pagesize = parseInt(this.$route.query.pagesize) || this.pagesize
-      this.filter = this.$route.query.filter || ''
+      this.filter = this.$route.query.filter || this.$route.query.keyword || ''
     },
     resource: {
       deep: true,
@@ -186,6 +186,7 @@ export default {
       }).finally(() => {
         this.group = this.$route.query.group || ''
         this.subgroup = this.$route.query.subgroup || ''
+        this.filter = this.$route.query.filter || this.$route.query.keyword || ''
         this.fetchConfigurationData()
       })
     },

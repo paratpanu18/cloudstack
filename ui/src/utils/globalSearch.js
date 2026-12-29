@@ -15,7 +15,21 @@
 // specific language governing permissions and limitations
 // under the License.
 
-import { QUICK_ACTIONS, RESOURCE_PROVIDERS } from '@/config/globalSearch'
+import { RESOURCE_PROVIDERS } from '@/config/globalSearch'
+import { smartScoreMatch } from '@/utils/globalSearchEngine'
+
+export {
+  buildAcronym,
+  buildDynamicRegistry,
+  buildHighlightSegments,
+  damerauLevenshtein,
+  extractListResponse,
+  findHighlightRanges,
+  hasApiParam,
+  parseSearchQuery,
+  resolveTagItemRoute,
+  smartScoreMatch
+} from '@/utils/globalSearchEngine'
 
 export function isEditableTarget (target) {
   if (!target || typeof target !== 'object') {
@@ -37,51 +51,12 @@ export function isEditableTarget (target) {
   return false
 }
 
-export function scoreMatch (query, primaryText, secondaryText = '', aliases = []) {
-  const normalized = (query || '').trim().toLowerCase()
-  if (!normalized) {
-    return 1
-  }
-  const tokens = normalized.split(/\s+/).filter(Boolean)
-  const primary = (primaryText || '').toLowerCase()
-  const secondary = (secondaryText || '').toLowerCase()
-  const normalizedAliases = Array.isArray(aliases)
-    ? aliases.map(alias => (alias || '').toLowerCase()).filter(Boolean)
-    : []
-  const combined = [primary, secondary, ...normalizedAliases].join(' ').trim()
-
-  for (const token of tokens) {
-    if (!combined.includes(token)) {
-      return 0
-    }
-  }
-
-  if (primary === normalized) {
-    return 100
-  }
-  if (normalizedAliases.some(alias => alias === normalized)) {
-    return 95
-  }
-  if (primary.startsWith(normalized)) {
-    return 80
-  }
-  if (normalizedAliases.some(alias => alias.startsWith(normalized))) {
-    return 75
-  }
-  if (primary.includes(normalized)) {
-    return 60
-  }
-  if (normalizedAliases.some(alias => alias.includes(normalized))) {
-    return 50
-  }
-  if (tokens.every(token => primary.includes(token))) {
-    return 40
-  }
-  return 20
+export function scoreMatch (query, primaryText, secondaryText = '', aliases = [], options = {}) {
+  return smartScoreMatch(query, primaryText, secondaryText, aliases, options).score
 }
 
-export function matchesSearchQuery (query, primaryText, secondaryText = '', aliases = []) {
-  return scoreMatch(query, primaryText, secondaryText, aliases) > 0
+export function matchesSearchQuery (query, primaryText, secondaryText = '', aliases = [], options = {}) {
+  return scoreMatch(query, primaryText, secondaryText, aliases, options) > 0
 }
 
 export function flattenAccessiblePages (routes, translate = key => key) {
@@ -167,6 +142,6 @@ export function getAccessibleResourceProviders (apis = {}, roleType = '') {
   })
 }
 
-export function getAccessibleQuickActions (apis = {}) {
-  return QUICK_ACTIONS.filter(action => action.api in apis)
+export function getAccessibleQuickActions (apis = {}, registryActions = []) {
+  return (Array.isArray(registryActions) ? registryActions : []).filter(action => action.api in apis)
 }

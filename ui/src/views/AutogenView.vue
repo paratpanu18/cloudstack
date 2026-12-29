@@ -1319,6 +1319,18 @@ export default {
         if (!this.showAction || this.dataView || (this.items.length === 1 && this.apiName === 'getUserKeys')) {
           this.resource = this.items?.[0] || {}
           this.$emit('change-resource', this.resource)
+          if (this.dataView && this.resource && this.resource.id) {
+            eventBus.emit('resource-visited', {
+              routeName: this.routeName,
+              path: this.$route.path,
+              title: this.$route.meta?.title || '',
+              icon: this.$route.meta?.icon || '',
+              resourceType: this.$route.meta?.resourceType || '',
+              apiName: this.apiName,
+              resource: this.resource,
+              actions: this.actions || []
+            })
+          }
         }
       }).catch(error => {
         if (!error || !error.message) {

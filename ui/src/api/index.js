@@ -37,22 +37,28 @@ const additionalGetAPICommandsList = [
   'verifyoauthcodeandgetuser'
 ]
 
-export function getAPI (command, args = {}) {
-  args.command = command
-  args.response = 'json'
+export function getAPI (command, args = {}, options = {}) {
+  const params = {
+    ...args,
+    command,
+    response: 'json'
+  }
 
   const sessionkey = vueProps.$localStorage.get(ACCESS_TOKEN) || Cookies.get('sessionkey')
   if (sessionkey) {
-    args.sessionkey = sessionkey
+    params.sessionkey = sessionkey
   }
 
-  return axios({
-    params: {
-      ...args
-    },
+  const config = {
+    params,
     url: '/',
     method: 'GET'
-  })
+  }
+  if (options && options.signal) {
+    config.signal = options.signal
+  }
+
+  return axios(config)
 }
 
 export function postAPI (command, data = {}) {

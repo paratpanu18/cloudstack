@@ -21,14 +21,13 @@
     :footer="null"
     :closable="false"
     :maskClosable="true"
-    :width="modalWidth"
+    :width="640"
     :maskStyle="maskStyle"
     :transitionName="'gs-modal-fade'"
     wrapClassName="global-search-modal"
     @cancel="closeModal">
     <div
       class="gs-container"
-      :class="{ 'gs-container--split': showPreviewPane }"
       @keydown="handleModalKeydown">
       <div class="gs-input-bar">
         <search-outlined class="gs-input-icon" />
@@ -247,114 +246,6 @@
             <span>{{ $t('message.global.search.tips') }}</span>
           </div>
         </div>
-
-        <!-- Dual-Pane Resource Preview (desktop only) -->
-        <aside v-if="showPreviewPane && previewItem" class="gs-preview">
-          <div class="gs-preview-head">
-            <span class="gs-preview-icon">
-              <render-icon v-if="typeof previewItem.icon === 'string' && previewItem.icon" :icon="previewItem.icon" />
-              <font-awesome-icon v-else-if="Array.isArray(previewItem.icon)" :icon="previewItem.icon" />
-              <render-icon v-else-if="previewItem.icon && typeof previewItem.icon === 'object'" :svgIcon="previewItem.icon" />
-              <file-text-outlined v-else />
-            </span>
-            <div class="gs-preview-head-text">
-              <div class="gs-preview-title" :title="previewItem.title">{{ previewItem.title }}</div>
-              <div class="gs-preview-kind">
-                <span>{{ previewItem.providerLabel || previewItem.subtitle }}</span>
-                <status v-if="previewItem.state" :text="previewItem.state" :displayText="true" />
-              </div>
-            </div>
-            <button
-              type="button"
-              :class="['gs-pin-btn', { 'gs-pin-btn--active': isItemPinned(previewItem.id) }]"
-              :title="isItemPinned(previewItem.id) ? $t('label.global.search.unpin') : $t('label.global.search.pin')"
-              @click="handleTogglePin(previewItem)">
-              <pushpin-outlined />
-            </button>
-          </div>
-
-          <div v-if="previewFields.length > 0" class="gs-preview-fields">
-            <div v-for="field in previewFields" :key="field.key" class="gs-preview-field">
-              <span class="gs-preview-label">{{ field.label }}</span>
-              <span class="gs-preview-value-wrap">
-                <a
-                  v-if="field.link"
-                  :href="field.link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="gs-preview-link">
-                  <span :class="{ 'gs-mono': field.mono }">{{ field.value }}</span>
-                  <export-outlined />
-                </a>
-                <span v-else :class="['gs-preview-value', { 'gs-mono': field.mono }]" :title="field.value">
-                  {{ field.value }}
-                </span>
-                <button
-                  v-if="field.copyable"
-                  type="button"
-                  class="gs-copy-btn"
-                  :title="$t('label.copy')"
-                  @click="copyValue(field.value)">
-                  <copy-outlined />
-                </button>
-              </span>
-            </div>
-          </div>
-
-          <div class="gs-preview-actions">
-            <button
-              type="button"
-              class="gs-preview-action gs-preview-action--primary"
-              @click="selectItem(previewItem)">
-              <arrow-right-outlined />
-              <span>{{ $t('label.global.search.open.details') }}</span>
-            </button>
-            <button
-              v-if="previewItem.route"
-              type="button"
-              class="gs-preview-action"
-              @click="openInNewTab(previewItem)">
-              <export-outlined />
-              <span>{{ $t('label.global.search.new.tab') }}</span>
-            </button>
-            <button
-              v-if="canOpenVmConsole(previewItem)"
-              type="button"
-              class="gs-preview-action"
-              :disabled="previewActionBusy"
-              @click="openVmConsole(previewItem)">
-              <code-outlined />
-              <span>{{ $t('label.view.console') }}</span>
-            </button>
-            <button
-              v-if="canStartVm(previewItem)"
-              type="button"
-              class="gs-preview-action"
-              :disabled="previewActionBusy"
-              @click="runVmPowerAction(previewItem, 'startVirtualMachine')">
-              <caret-right-outlined />
-              <span>{{ $t('label.action.start.instance') }}</span>
-            </button>
-            <button
-              v-if="canStopVm(previewItem)"
-              type="button"
-              class="gs-preview-action"
-              :disabled="previewActionBusy"
-              @click="runVmPowerAction(previewItem, 'stopVirtualMachine')">
-              <poweroff-outlined />
-              <span>{{ $t('label.action.stop.instance') }}</span>
-            </button>
-            <button
-              v-if="canStopVm(previewItem)"
-              type="button"
-              class="gs-preview-action"
-              :disabled="previewActionBusy"
-              @click="runVmPowerAction(previewItem, 'rebootVirtualMachine')">
-              <reload-outlined />
-              <span>{{ $t('label.action.reboot.instance') }}</span>
-            </button>
-          </div>
-        </aside>
       </div>
 
       <div class="gs-footer">
@@ -405,7 +296,7 @@
 </template>
 
 <script>
-import { EnterOutlined, ExportOutlined, HistoryOutlined, PushpinOutlined } from '@ant-design/icons-vue'
+import { EnterOutlined, HistoryOutlined, PushpinOutlined } from '@ant-design/icons-vue'
 import { getAPI, postAPI } from '@/api'
 import eventBus from '@/config/eventBus'
 import Status from '@/components/widgets/Status'
@@ -446,7 +337,6 @@ export default {
   name: 'GlobalSearch',
   components: {
     EnterOutlined,
-    ExportOutlined,
     HistoryOutlined,
     PushpinOutlined,
     Status
@@ -473,9 +363,7 @@ export default {
       projectsLoaded: false,
       searchMemory: loadSearchMemory('default'),
       currentContext: null,
-      viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1280,
       ignoreNextHover: false,
-      previewActionBusy: false,
       listboxId: 'global-search-listbox'
     }
   },
@@ -1002,24 +890,6 @@ export default {
     activeItemDomId () {
       return this.activeItem ? this.itemDomId(this.activeIndex) : ''
     },
-    previewItem () {
-      const item = this.activeItem
-      if (!item || item.type !== 'resource') {
-        return null
-      }
-      return item
-    },
-    previewFields () {
-      if (!this.previewItem) return []
-      const fields = this.previewItem.previewFields || []
-      return fields.filter(f => f && f.value !== undefined && f.value !== null && String(f.value).trim() !== '')
-    },
-    showPreviewPane () {
-      return this.viewportWidth >= 900 && Boolean(this.previewItem)
-    },
-    modalWidth () {
-      return this.showPreviewPane ? 860 : 640
-    },
     showRecentSearches () {
       return !this.effectiveQuery && !this.activeScope && this.activeTab === 'all' && this.recentSearches.length > 0
     },
@@ -1106,13 +976,11 @@ export default {
   mounted () {
     this.reloadMemory()
     window.addEventListener('keydown', this.handleGlobalKeydown)
-    window.addEventListener('resize', this.handleResize)
     eventBus.on('open-global-search', this.openModal)
     eventBus.on('resource-visited', this.handleResourceVisited)
   },
   beforeUnmount () {
     window.removeEventListener('keydown', this.handleGlobalKeydown)
-    window.removeEventListener('resize', this.handleResize)
     eventBus.off('open-global-search', this.openModal)
     eventBus.off('resource-visited', this.handleResourceVisited)
     this.cancelPendingSearch()
@@ -1120,9 +988,6 @@ export default {
   methods: {
     itemDomId (idx) {
       return `${this.listboxId}-opt-${idx}`
-    },
-    handleResize () {
-      this.viewportWidth = window.innerWidth
     },
     reloadMemory () {
       this.searchMemory = loadSearchMemory(this.userId)
@@ -1272,19 +1137,9 @@ export default {
         this.$message.success(this.$t('label.copied.clipboard'))
       }
     },
-    canOpenVmConsole (item) {
-      return item && item.providerKey === 'vm' && 'createConsoleEndpoint' in this.apis && item.state === 'Running'
-    },
-    canStartVm (item) {
-      return item && item.providerKey === 'vm' && 'startVirtualMachine' in this.apis && item.state === 'Stopped'
-    },
-    canStopVm (item) {
-      return item && item.providerKey === 'vm' && 'stopVirtualMachine' in this.apis && item.state === 'Running'
-    },
     async openVmConsole (item) {
       const vmId = item?.raw?.id
       if (!vmId) return
-      this.previewActionBusy = true
       try {
         const json = await postAPI('createConsoleEndpoint', { virtualmachineid: vmId })
         const endpoint = json?.createconsoleendpointresponse?.consoleendpoint
@@ -1299,14 +1154,11 @@ export default {
         }
       } catch (error) {
         this.$notifyError(error)
-      } finally {
-        this.previewActionBusy = false
       }
     },
     async runVmPowerAction (item, apiName) {
       const vmId = item?.raw?.id
       if (!vmId) return
-      this.previewActionBusy = true
       try {
         await postAPI(apiName, { id: vmId })
         this.$message.success(`${this.$t(apiName === 'startVirtualMachine' ? 'label.action.start.instance' : apiName === 'stopVirtualMachine' ? 'label.action.stop.instance' : 'label.action.reboot.instance')}: ${item.title || vmId}`)
@@ -1314,8 +1166,6 @@ export default {
         this.closeModal()
       } catch (error) {
         this.$notifyError(error)
-      } finally {
-        this.previewActionBusy = false
       }
     },
     onItemHover (idx) {
@@ -1721,7 +1571,7 @@ export default {
 
       if (parsed.intent === 'domain') {
         const domainProviders = this.accessibleProviders.filter(p =>
-          ['instanceproxy', 'proxydomains', 'globalsetting'].includes(p.key)
+          ['instanceproxy', 'proxydomains'].includes(p.key)
         )
         await runProviders(domainProviders)
         if (requestId === this.searchRequestId) {
@@ -2340,195 +2190,6 @@ export default {
     color: rgba(0, 0, 0, 0.42);
   }
 
-  /* Dual-pane preview */
-  .gs-preview {
-    width: 320px;
-    flex-shrink: 0;
-    border-left: 1px solid rgba(0, 0, 0, 0.07);
-    background-color: rgba(0, 0, 0, 0.018);
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    overflow-y: auto;
-  }
-
-  .gs-preview-head {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .gs-preview-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-    background-color: rgba(24, 144, 255, 0.12);
-    color: #096dd9;
-    font-size: 18px;
-    flex-shrink: 0;
-  }
-
-  .gs-preview-head-text {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .gs-preview-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: rgba(0, 0, 0, 0.88);
-    word-break: break-word;
-  }
-
-  .gs-preview-kind {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 2px;
-    font-size: 12px;
-    color: rgba(0, 0, 0, 0.5);
-  }
-
-  .gs-pin-btn {
-    border: none;
-    background: transparent;
-    color: rgba(0, 0, 0, 0.38);
-    padding: 4px;
-    border-radius: 6px;
-    cursor: pointer;
-
-    &:hover {
-      background-color: rgba(0, 0, 0, 0.05);
-      color: rgba(0, 0, 0, 0.72);
-    }
-
-    &--active {
-      color: #d48806;
-    }
-  }
-
-  .gs-preview-fields {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 8px;
-    border-top: 1px solid rgba(0, 0, 0, 0.06);
-  }
-
-  .gs-preview-field {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .gs-preview-label {
-    font-size: 10.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: rgba(0, 0, 0, 0.42);
-  }
-
-  .gs-preview-value-wrap {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .gs-preview-value {
-    font-size: 12.5px;
-    color: rgba(0, 0, 0, 0.82);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .gs-preview-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12.5px;
-    color: #096dd9;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .gs-mono {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 11.5px;
-  }
-
-  .gs-copy-btn {
-    border: none;
-    background: transparent;
-    color: rgba(0, 0, 0, 0.42);
-    padding: 2px 4px;
-    border-radius: 4px;
-    cursor: pointer;
-    flex-shrink: 0;
-
-    &:hover {
-      background-color: rgba(0, 0, 0, 0.06);
-      color: #096dd9;
-    }
-  }
-
-  .gs-preview-actions {
-    margin-top: auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(0, 0, 0, 0.06);
-  }
-
-  .gs-preview-action {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 30px;
-    padding: 0 10px;
-    border-radius: 7px;
-    border: 1px solid rgba(0, 0, 0, 0.12);
-    background-color: rgba(255, 255, 255, 0.65);
-    color: rgba(0, 0, 0, 0.78);
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.12s ease;
-
-    &:hover:not(:disabled) {
-      border-color: #1890ff;
-      color: #096dd9;
-    }
-
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    &--primary {
-      width: 100%;
-      justify-content: center;
-      border-color: rgba(24, 144, 255, 0.4);
-      background-color: #1890ff;
-      color: #fff;
-
-      &:hover:not(:disabled) {
-        background-color: #40a9ff;
-        border-color: #40a9ff;
-        color: #fff;
-      }
-    }
-  }
-
   .gs-footer {
     display: flex;
     align-items: center;
@@ -2644,9 +2305,7 @@ export default {
     }
 
     .gs-tabs,
-    .gs-footer,
-    .gs-preview-fields,
-    .gs-preview-actions {
+    .gs-footer {
       border-color: rgba(255, 255, 255, 0.08);
     }
 
@@ -2724,14 +2383,11 @@ export default {
     .gs-item-time,
     .gs-empty,
     .gs-footer,
-    .gs-tip-line,
-    .gs-preview-kind,
-    .gs-preview-label {
+    .gs-tip-line {
       color: rgba(255, 255, 255, 0.52);
     }
 
-    .gs-empty-title,
-    .gs-preview-title {
+    .gs-empty-title {
       color: rgba(255, 255, 255, 0.9);
     }
 
@@ -2788,8 +2444,7 @@ export default {
     }
 
     .gs-expand-btn,
-    .gs-fallback-btn,
-    .gs-preview-action {
+    .gs-fallback-btn {
       border-color: rgba(255, 255, 255, 0.14);
       background-color: rgba(255, 255, 255, 0.05);
       color: rgba(255, 255, 255, 0.82);
@@ -2804,33 +2459,6 @@ export default {
         border-color: #1890ff;
         background-color: #1890ff;
         color: #fff;
-      }
-    }
-
-    .gs-preview {
-      border-left-color: rgba(255, 255, 255, 0.08);
-      background-color: rgba(0, 0, 0, 0.16);
-    }
-
-    .gs-preview-value {
-      color: rgba(255, 255, 255, 0.86);
-    }
-
-    .gs-preview-link {
-      color: #69c0ff;
-    }
-
-    .gs-pin-btn,
-    .gs-copy-btn {
-      color: rgba(255, 255, 255, 0.48);
-
-      &:hover {
-        background-color: rgba(255, 255, 255, 0.08);
-        color: #69c0ff;
-      }
-
-      &--active {
-        color: #ffc53d;
       }
     }
 

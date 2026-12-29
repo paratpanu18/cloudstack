@@ -393,7 +393,8 @@ describe('dynamic registry and response extractor', () => {
     expect(k8sAction.route).toEqual({ path: '/kubernetes', query: { action: 'createKubernetesCluster' } })
 
     const adminReg = buildDynamicRegistry({ routes: SAMPLE_ROUTES, apis: SAMPLE_APIS, roleType: 'Admin' })
-    expect(adminReg.resourceProviders.map(p => p.key)).toEqual(expect.arrayContaining(['account', 'globalsetting']))
+    expect(adminReg.resourceProviders.map(p => p.key)).toContain('account')
+    expect(adminReg.resourceProviders.map(p => p.key)).not.toContain('globalsetting')
 
     // Metrics API falls back to base list API
     const vmProvider = adminReg.resourceProviders.find(p => p.key === 'vm')

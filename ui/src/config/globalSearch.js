@@ -35,7 +35,6 @@ export const SUGGESTED_PAGE_PATHS = [
   '/kubernetes',
   '/ssh',
   '/project',
-  '/globalsetting',
   '/host'
 ]
 
@@ -187,6 +186,7 @@ export const EXCLUDED_ROUTE_NAMES = new Set([
   'apidocs',
   'infrasummary',
   'comment',
+  'globalsetting',
   'ldapsetting',
   'oauthsetting',
   'hypervisorcapability',
@@ -345,25 +345,6 @@ export const PROVIDER_OVERRIDES = {
     getTitle: item => item.name || item.id,
     getSubtitle: item => [item.systemvmtype, item.publicip, item.zonename].filter(Boolean).join(' · '),
     getState: item => item.state || ''
-  },
-  globalsetting: {
-    tier: 2,
-    priority: 74,
-    adminOnly: true,
-    api: 'listConfigurations',
-    params: { ignoreproject: true },
-    getTitle: item => item.name || '',
-    getSubtitle: item => [item.value !== undefined && item.value !== null ? `= ${item.value}` : '', item.category || ''].filter(Boolean).join(' · '),
-    getState: () => '',
-    getItemRoute: item => ({ path: '/globalsetting', query: { filter: item.name } }),
-    getViewAllRoute: keyword => ({ path: '/globalsetting', query: { filter: keyword } }),
-    getPreviewFields: item => ([
-      { key: 'name', label: 'Setting', value: item.name || '', copyable: true, mono: true },
-      { key: 'value', label: 'Value', value: item.value !== undefined && item.value !== null ? String(item.value) : '(empty)', copyable: true, mono: true },
-      { key: 'defaultvalue', label: 'Default', value: item.defaultvalue !== undefined && item.defaultvalue !== null ? String(item.defaultvalue) : '' },
-      { key: 'category', label: 'Category', value: item.category || '' },
-      { key: 'description', label: 'Description', value: item.description || '' }
-    ])
   },
   template: {
     tier: 3,

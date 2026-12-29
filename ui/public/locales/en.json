@@ -4654,5 +4654,5 @@
   "label.global.search.open.details": "Open details",
   "label.global.search.new.tab": "New tab",
   "label.cleared": "Cleared",
-  "message.global.search.tips": "Try name, IP, UUID, domain, env:prod, vm:, setting:, or > for actions"
+  "message.global.search.tips": "Try name, IP, UUID, domain, env:prod, vm:, or > for actions"
 }
